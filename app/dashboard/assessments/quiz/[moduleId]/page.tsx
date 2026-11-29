@@ -3,6 +3,14 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  RotateCcw,
+} from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import {
   fetchTrackSequenceForModule,
@@ -12,6 +20,12 @@ import {
   getItemLabel,
   SequenceItem,
 } from "@/lib/progress/courseSequence";
+import {
+  smoothSpring,
+  snappySpring,
+  SpotlightCard,
+  TactileButton,
+} from "@/components/motion/MotionPrimitives";
 
 interface QuizOption {
   id: string;
@@ -57,7 +71,10 @@ export default function QuizPage() {
           setQuiz(q);
         }
 
-        const seqRes = await fetchTrackSequenceForModule(supabaseBrowser, params.moduleId);
+        const seqRes = await fetchTrackSequenceForModule(
+          supabaseBrowser,
+          params.moduleId
+        );
         if (seqRes) {
           setTrackSequence(seqRes.sequence);
         }
@@ -115,8 +132,14 @@ export default function QuizPage() {
   }
 
   const currentQuizId = quiz?.quizId || "";
-  const nextStep = trackSequence.length > 0 && currentQuizId ? getNextStep(trackSequence, currentQuizId) : null;
-  const prevStep = trackSequence.length > 0 && currentQuizId ? getPreviousStep(trackSequence, currentQuizId) : null;
+  const nextStep =
+    trackSequence.length > 0 && currentQuizId
+      ? getNextStep(trackSequence, currentQuizId)
+      : null;
+  const prevStep =
+    trackSequence.length > 0 && currentQuizId
+      ? getPreviousStep(trackSequence, currentQuizId)
+      : null;
 
   function handleGoNext() {
     if (nextStep === "track_finished") {
@@ -135,14 +158,22 @@ export default function QuizPage() {
   }
 
   if (loading) {
-    return <p className="px-6 py-12 text-ink-muted">Loading quiz…</p>;
+    return (
+      <div className="mx-auto max-w-content px-6 py-12">
+        <div className="h-8 w-56 animate-pulse rounded-xl bg-paper-raised" />
+        <div className="mt-6 h-64 w-full animate-pulse rounded-2xl border hairline-border bg-paper-raised" />
+      </div>
+    );
   }
 
   if (!quiz) {
     return (
       <div className="mx-auto max-w-content px-6 py-12">
         <p className="text-ink-muted">No quiz found for this module.</p>
-        <Link href="/dashboard/assessments" className="mt-2 inline-block text-sm text-accent-hover underline">
+        <Link
+          href="/dashboard/assessments"
+          className="mt-2 inline-block text-sm font-semibold text-accent hover:underline"
+        >
           Back to Assessments
         </Link>
       </div>
@@ -151,87 +182,125 @@ export default function QuizPage() {
 
   if (result) {
     return (
-      <div className="mx-auto max-w-content px-6 py-16 text-center">
-        <h1 className="font-display text-2xl text-ink">
-          {result.passed ? "You passed! 🎉" : "Not quite — try again"}
-        </h1>
-        <p className="mt-3 text-ink-soft">
-          You scored <strong className={result.passed ? "text-accent font-semibold" : "text-amber-600 font-semibold"}>{result.score}%</strong> ({result.correctCount} of {result.totalCount} correct).
-          The passing score is {result.passingScore}%.
-        </p>
+      <div className="mx-auto max-w-content px-6 py-16">
+        <SpotlightCard
+          interactive={false}
+          className="mx-auto max-w-xl p-8 text-center"
+        >
+          <div
+            className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border ${
+              result.passed
+                ? "border-accent/40 bg-accent-tint text-accent"
+                : "border-amber-500/40 bg-amber-500/10 text-amber-400"
+            }`}
+          >
+            {result.passed ? (
+              <Award className="h-6 w-6" strokeWidth={1.5} />
+            ) : (
+              <RotateCcw className="h-6 w-6" strokeWidth={1.5} />
+            )}
+          </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          {result.passed ? (
-            <>
-              {nextStep ? (
-                <button
+          <h1 className="mt-4 font-display text-2xl font-semibold text-ink sm:text-3xl">
+            {result.passed ? "Quiz Passed" : "Not quite — try again"}
+          </h1>
+          <p className="mt-3 text-sm text-ink-soft">
+            You scored{" "}
+            <strong
+              className={`font-mono ${
+                result.passed ? "text-accent" : "text-amber-400"
+              }`}
+            >
+              {result.score}%
+            </strong>{" "}
+            ({result.correctCount} of {result.totalCount} correct). Passing
+            score is {result.passingScore}%.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            {result.passed ? (
+              <>
+                {nextStep && (
+                  <TactileButton
+                    type="button"
+                    onClick={handleGoNext}
+                    className="px-6 py-2.5 text-xs"
+                  >
+                    <span>
+                      {nextStep === "track_finished"
+                        ? "Finish Track"
+                        : getItemLabel(nextStep)}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </TactileButton>
+                )}
+                <TactileButton
                   type="button"
-                  onClick={handleGoNext}
-                  className="rounded bg-accent px-6 py-2.5 text-sm font-semibold text-accent-contrast hover:bg-accent-hover transition-colors"
+                  variant="secondary"
+                  onClick={() => {
+                    setResult(null);
+                    setAnswers({});
+                    setCurrentIndex(0);
+                  }}
+                  className="px-5 py-2.5 text-xs"
                 >
-                  {nextStep === "track_finished" ? "Finish Track 🎉" : `${getItemLabel(nextStep)} →`}
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => {
-                  setResult(null);
-                  setAnswers({});
-                  setCurrentIndex(0);
-                }}
-                className="rounded border border-border px-5 py-2.5 text-sm font-medium text-ink-soft hover:border-accent"
-              >
-                Retake quiz
-              </button>
-              <button
-                type="button"
-                onClick={() => router.push("/dashboard/assessments")}
-                className="rounded border border-border px-5 py-2.5 text-sm font-medium text-ink-soft hover:bg-paper-raised"
-              >
-                Back to Assessments
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setResult(null);
-                  setAnswers({});
-                  setCurrentIndex(0);
-                }}
-                className="rounded bg-accent px-6 py-2.5 text-sm font-semibold text-accent-contrast hover:bg-accent-hover"
-              >
-                Try again
-              </button>
-              {prevStep && prevStep !== "start_of_track" && (
-                <button
+                  Retake quiz
+                </TactileButton>
+                <TactileButton
                   type="button"
-                  onClick={handleGoPrev}
-                  className="rounded border border-border px-5 py-2.5 text-sm font-medium text-ink-soft hover:border-accent"
+                  variant="ghost"
+                  onClick={() => router.push("/dashboard/assessments")}
+                  className="px-4 py-2.5 text-xs"
                 >
-                  Review {prevStep.title || "previous lesson"}
-                </button>
-              )}
-              {nextStep && (
-                <button
+                  Back to Assessments
+                </TactileButton>
+              </>
+            ) : (
+              <>
+                <TactileButton
                   type="button"
-                  onClick={handleGoNext}
-                  className="rounded border border-border px-5 py-2.5 text-sm font-medium text-ink-soft hover:bg-paper-raised"
+                  onClick={() => {
+                    setResult(null);
+                    setAnswers({});
+                    setCurrentIndex(0);
+                  }}
+                  className="px-6 py-2.5 text-xs"
                 >
-                  Continue anyway →
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => router.push("/dashboard/assessments")}
-                className="rounded border border-border px-4 py-2.5 text-sm font-medium text-ink-muted hover:text-ink"
-              >
-                Back to Assessments
-              </button>
-            </>
-          )}
-        </div>
+                  <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span>Try again</span>
+                </TactileButton>
+                {prevStep && prevStep !== "start_of_track" && (
+                  <TactileButton
+                    type="button"
+                    variant="secondary"
+                    onClick={handleGoPrev}
+                    className="px-5 py-2.5 text-xs"
+                  >
+                    Review {prevStep.title || "previous lesson"}
+                  </TactileButton>
+                )}
+                {nextStep && (
+                  <TactileButton
+                    type="button"
+                    variant="secondary"
+                    onClick={handleGoNext}
+                    className="px-5 py-2.5 text-xs"
+                  >
+                    Continue anyway →
+                  </TactileButton>
+                )}
+                <TactileButton
+                  type="button"
+                  variant="ghost"
+                  onClick={() => router.push("/dashboard/assessments")}
+                  className="px-4 py-2.5 text-xs"
+                >
+                  Back to Assessments
+                </TactileButton>
+              </>
+            )}
+          </div>
+        </SpotlightCard>
       </div>
     );
   }
@@ -239,82 +308,120 @@ export default function QuizPage() {
   const question = quiz.questions[currentIndex];
   const isLast = currentIndex === quiz.questions.length - 1;
   const hasAnswered = !!answers[question.id];
+  const progressPct = ((currentIndex + 1) / quiz.questions.length) * 100;
 
   return (
     <div className="mx-auto max-w-content px-6 py-10">
-      <div className="flex items-center justify-between text-sm text-ink-muted">
-        <span>
-          Question {currentIndex + 1} of {quiz.questions.length}
-        </span>
-        {prevStep && prevStep !== "start_of_track" && (
-          <button
-            type="button"
-            onClick={handleGoPrev}
-            className="text-xs text-ink-soft hover:underline"
-          >
-            ← Back to lesson
-          </button>
-        )}
-      </div>
+      <div className="mx-auto max-w-2xl">
+        <div className="flex items-center justify-between text-xs text-ink-muted">
+          <span className="font-mono font-semibold text-accent">
+            Question {currentIndex + 1} / {quiz.questions.length}
+          </span>
+          {prevStep && prevStep !== "start_of_track" && (
+            <button
+              type="button"
+              onClick={handleGoPrev}
+              className="inline-flex items-center gap-1 text-xs text-ink-soft hover:text-ink hover:underline"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Back to lesson</span>
+            </button>
+          )}
+        </div>
 
-      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-border">
-        <div
-          className="h-full bg-accent transition-all"
-          style={{ width: `${((currentIndex + 1) / quiz.questions.length) * 100}%` }}
-        />
-      </div>
+        <div className="mt-3 h-2 w-full overflow-hidden rounded-full border hairline-border bg-paper-raised">
+          <motion.div
+            animate={{ width: `${progressPct}%` }}
+            transition={smoothSpring}
+            className="h-full rounded-full bg-accent"
+          />
+        </div>
 
-      <h1 className="mt-6 font-display text-xl text-ink">{question.question}</h1>
+        <SpotlightCard interactive={false} className="mt-6 p-6 sm:p-8">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={question.id}
+              initial={{ opacity: 0, x: 12 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -12 }}
+              transition={snappySpring}
+            >
+              <h1 className="font-display text-xl font-semibold text-ink sm:text-2xl">
+                {question.question}
+              </h1>
 
-      <div className="mt-6 flex flex-col gap-3">
-        {question.options.map((opt) => (
-          <label
-            key={opt.id}
-            className={`flex items-center gap-3 rounded border px-4 py-3 text-sm text-ink cursor-pointer transition-colors ${
-              answers[question.id] === opt.id ? "border-accent bg-accent-tint font-medium" : "border-border hover:bg-paper-raised"
-            }`}
-          >
-            <input
-              type="radio"
-              name={question.id}
-              checked={answers[question.id] === opt.id}
-              onChange={() => selectAnswer(question.id, opt.id)}
-            />
-            {opt.option_text}
-          </label>
-        ))}
-      </div>
+              <div className="mt-6 flex flex-col gap-3">
+                {question.options.map((opt) => {
+                  const selected = answers[question.id] === opt.id;
+                  return (
+                    <motion.label
+                      key={opt.id}
+                      whileTap={{ scale: 0.985 }}
+                      transition={snappySpring}
+                      className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3.5 text-sm transition-colors ${
+                        selected
+                          ? "border-accent bg-accent-tint/70 font-medium text-ink"
+                          : "hairline-border bg-paper text-ink-soft hover:bg-paper-hover"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={question.id}
+                        checked={selected}
+                        onChange={() => selectAnswer(question.id, opt.id)}
+                        className="sr-only"
+                      />
+                      <CheckCircle2
+                        className={`h-4 w-4 shrink-0 ${
+                          selected ? "text-accent" : "text-ink-muted/35"
+                        }`}
+                        strokeWidth={1.5}
+                      />
+                      <span>{opt.option_text}</span>
+                    </motion.label>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </AnimatePresence>
 
-      {error && <p className="mt-4 text-sm text-red-700">{error}</p>}
+          {error && (
+            <p className="mt-4 text-xs font-medium text-red-400">{error}</p>
+          )}
 
-      <div className="mt-8 flex justify-between">
-        <button
-          type="button"
-          disabled={currentIndex === 0}
-          onClick={() => setCurrentIndex((i) => i - 1)}
-          className="rounded border border-border px-5 py-2 text-sm font-medium text-ink-soft disabled:opacity-40"
-        >
-          Back
-        </button>
-        {isLast ? (
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!hasAnswered || submitting}
-            className="rounded bg-accent px-5 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent-hover disabled:opacity-60"
-          >
-            {submitting ? "Submitting…" : "Submit quiz"}
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={!hasAnswered}
-            onClick={() => setCurrentIndex((i) => i + 1)}
-            className="rounded bg-accent px-5 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent-hover disabled:opacity-40"
-          >
-            Next
-          </button>
-        )}
+          <div className="mt-8 flex justify-between border-t hairline-border pt-5">
+            <TactileButton
+              type="button"
+              variant="secondary"
+              disabled={currentIndex === 0}
+              onClick={() => setCurrentIndex((i) => i - 1)}
+              className="px-5 py-2 text-xs"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Back</span>
+            </TactileButton>
+            {isLast ? (
+              <TactileButton
+                type="button"
+                onClick={handleSubmit}
+                disabled={!hasAnswered || submitting}
+                className="px-6 py-2 text-xs"
+              >
+                {submitting ? "Submitting…" : "Submit quiz"}
+              </TactileButton>
+            ) : (
+              <TactileButton
+                type="button"
+                disabled={!hasAnswered}
+                onClick={() => setCurrentIndex((i) => i + 1)}
+                className="px-5 py-2 text-xs"
+              >
+                <span>Next</span>
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </TactileButton>
+            )}
+          </div>
+        </SpotlightCard>
       </div>
     </div>
   );

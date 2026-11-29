@@ -3,6 +3,13 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Circle,
+  Download,
+} from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useProfile } from "@/lib/auth/useProfile";
 import { VideoPlayer } from "@/components/classroom/VideoPlayer";
@@ -15,6 +22,11 @@ import {
   getItemLabel,
   SequenceItem,
 } from "@/lib/progress/courseSequence";
+import {
+  ShotsFrame,
+  SpotlightCard,
+  TactileButton,
+} from "@/components/motion/MotionPrimitives";
 
 interface LessonDetail {
   id: string;
@@ -82,7 +94,9 @@ export default function ClassroomPage() {
 
       const { data: lessonRow } = await supabaseBrowser
         .from("lessons")
-        .select("id, title, instructor_name, notes, video_url, duration_minutes, module_id, audio_path")
+        .select(
+          "id, title, instructor_name, notes, video_url, duration_minutes, module_id, audio_path"
+        )
         .eq("id", lessonId)
         .maybeSingle();
 
@@ -99,7 +113,11 @@ export default function ClassroomPage() {
         .maybeSingle();
 
       const { data: trackRow } = moduleRow
-        ? await supabaseBrowser.from("tracks").select("title").eq("id", moduleRow.track_id).maybeSingle()
+        ? await supabaseBrowser
+            .from("tracks")
+            .select("title")
+            .eq("id", moduleRow.track_id)
+            .maybeSingle()
         : { data: null };
 
       setLesson({
@@ -128,9 +146,11 @@ export default function ClassroomPage() {
         .eq("lesson_id", lessonId);
       setResources(resourceRows || []);
 
-      // Load full sequence across the track
       try {
-        const seqResult = await fetchTrackSequenceForModule(supabaseBrowser, lessonRow.module_id);
+        const seqResult = await fetchTrackSequenceForModule(
+          supabaseBrowser,
+          lessonRow.module_id
+        );
         if (seqResult) {
           setTrackSequence(seqResult.sequence);
         }
@@ -168,8 +188,14 @@ export default function ClassroomPage() {
     setMarking(false);
   }
 
-  const prevStep = trackSequence.length > 0 && lesson ? getPreviousStep(trackSequence, lesson.id) : null;
-  const nextStep = trackSequence.length > 0 && lesson ? getNextStep(trackSequence, lesson.id) : null;
+  const prevStep =
+    trackSequence.length > 0 && lesson
+      ? getPreviousStep(trackSequence, lesson.id)
+      : null;
+  const nextStep =
+    trackSequence.length > 0 && lesson
+      ? getNextStep(trackSequence, lesson.id)
+      : null;
 
   async function handleCompleteAndContinue() {
     if (!session || !lesson) return;
@@ -215,14 +241,22 @@ export default function ClassroomPage() {
   }
 
   if (loading) {
-    return <p className="px-6 py-12 text-ink-muted">Loading lesson…</p>;
+    return (
+      <div className="mx-auto max-w-content px-6 py-12">
+        <div className="h-8 w-64 animate-pulse rounded-xl bg-paper-raised" />
+        <div className="mt-6 aspect-video w-full animate-pulse rounded-2xl border hairline-border bg-paper-raised" />
+      </div>
+    );
   }
 
   if (!lesson) {
     return (
       <div className="mx-auto max-w-content px-6 py-12">
         <p className="text-ink-muted">Lesson not found.</p>
-        <Link href="/dashboard/my-courses" className="mt-2 inline-block text-sm text-accent-hover underline">
+        <Link
+          href="/dashboard/my-courses"
+          className="mt-2 inline-block text-sm font-semibold text-accent hover:underline"
+        >
           Back to My Courses
         </Link>
       </div>
@@ -235,158 +269,191 @@ export default function ClassroomPage() {
     <div className="mx-auto max-w-content px-6 py-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-sm text-ink-muted">
+          <p className="micro-label text-[10px] text-accent">
             {lesson.track_title} · {lesson.module_title}
           </p>
-          <h1 className="mt-1 font-display text-2xl text-ink">{lesson.title}</h1>
+          <h1 className="mt-1 font-display text-2xl font-semibold text-ink sm:text-3xl">
+            {lesson.title}
+          </h1>
         </div>
 
-        {/* Quick top navigation */}
-        <div className="flex items-center gap-2">
-          <button
+        <div className="flex items-center gap-2" data-tour="sequence-nav">
+          <TactileButton
             type="button"
+            variant="secondary"
             onClick={handleGoPrev}
             disabled={!prevStep || prevStep === "start_of_track"}
-            className="rounded border border-border px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-paper-raised disabled:opacity-40 disabled:hover:bg-transparent"
+            className="px-3.5 py-2 text-xs"
           >
-            ← Previous
-          </button>
+            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <span>Previous</span>
+          </TactileButton>
           {isDone ? (
-            <button
+            <TactileButton
               type="button"
               onClick={handleGoNext}
               disabled={!nextStep}
-              className="rounded bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast hover:bg-accent-hover disabled:opacity-40"
+              className="px-3.5 py-2 text-xs"
             >
-              {nextStep === "track_finished" ? "Finish Track 🎉" : "Next →"}
-            </button>
+              <span>
+                {nextStep === "track_finished" ? "Finish Track" : "Next"}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </TactileButton>
           ) : (
-            <button
+            <TactileButton
               type="button"
               onClick={handleCompleteAndContinue}
               disabled={marking}
-              className="rounded bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast hover:bg-accent-hover disabled:opacity-60"
+              className="px-3.5 py-2 text-xs"
             >
-              {marking ? "Saving…" : "Complete & continue →"}
-            </button>
+              <span>
+                {marking ? "Saving…" : "Complete & continue"}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </TactileButton>
           )}
         </div>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_280px]">
+      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_290px]">
         <div>
-          <VideoPlayer videoUrl={lesson.video_url} />
+          <ShotsFrame title={lesson.module_title} badge="CLASSROOM">
+            <div className="p-2 bg-paper">
+              <VideoPlayer videoUrl={lesson.video_url} />
+            </div>
+          </ShotsFrame>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-ink-muted">
-              {lesson.instructor_name ? `Instructor: ${lesson.instructor_name}` : "Instructor: Bridge3 Academy"}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-ink-muted sm:text-sm">
+              {lesson.instructor_name
+                ? `Instructor: ${lesson.instructor_name}`
+                : "Instructor: Bridge3 Academy"}
               {lesson.duration_minutes ? ` · ${lesson.duration_minutes} min` : ""}
             </p>
-            <div className="flex items-center gap-2">
-              <button
+            <div className="flex flex-wrap items-center gap-2">
+              <TactileButton
                 type="button"
+                variant="secondary"
                 onClick={toggleComplete}
                 disabled={marking}
-                className={`rounded px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-60 ${
-                  isDone
-                    ? "border border-border text-ink-soft hover:border-accent"
-                    : "border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20"
-                }`}
+                className="px-4 py-2 text-xs"
               >
-                {marking ? "Saving…" : isDone ? "Mark as incomplete" : "✓ Mark completed"}
-              </button>
+                {marking
+                  ? "Saving…"
+                  : isDone
+                  ? "Mark as incomplete"
+                  : "Mark completed"}
+              </TactileButton>
 
               {!isDone ? (
-                <button
+                <TactileButton
                   type="button"
                   onClick={handleCompleteAndContinue}
                   disabled={marking}
-                  className="rounded bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent-hover disabled:opacity-60"
+                  className="px-4 py-2 text-xs"
                 >
-                  {marking ? "Saving…" : "Complete & continue →"}
-                </button>
+                  <span>
+                    {marking ? "Saving…" : "Complete & continue"}
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </TactileButton>
               ) : nextStep ? (
-                <button
+                <TactileButton
                   type="button"
                   onClick={handleGoNext}
-                  className="rounded bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent-hover"
+                  className="px-4 py-2 text-xs"
                 >
-                  {nextStep === "track_finished"
-                    ? "View Certificate →"
-                    : `${getItemLabel(nextStep)} →`}
-                </button>
+                  <span>
+                    {nextStep === "track_finished"
+                      ? "View Certificate"
+                      : getItemLabel(nextStep)}
+                  </span>
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </TactileButton>
               ) : null}
             </div>
           </div>
 
-          <AudioPlayer
-            notes={lesson.notes || ""}
-            audioPath={lesson.audio_path}
-            lessonTitle={lesson.title}
-          />
+          <div data-tour="classroom">
+            <AudioPlayer
+              notes={lesson.notes || ""}
+              audioPath={lesson.audio_path}
+              lessonTitle={lesson.title}
+            />
+          </div>
 
-          <div className="mt-6 rounded border border-border bg-paper-raised p-6">
-            <h2 className="font-sans text-sm font-semibold text-ink">Downloadable resources</h2>
+          <SpotlightCard interactive={false} className="mt-6 p-6">
+            <h2 className="font-display text-base font-semibold text-ink">
+              Downloadable resources
+            </h2>
             {resources.length === 0 ? (
-              <p className="mt-2 text-sm text-ink-muted">No resources attached to this lesson yet.</p>
+              <p className="mt-2 text-xs text-ink-muted">
+                No resources attached to this lesson yet.
+              </p>
             ) : (
-              <ul className="mt-2 flex flex-col gap-2">
+              <ul className="mt-3 flex flex-col gap-2">
                 {resources.map((r) => (
                   <li key={r.id}>
                     <button
                       type="button"
                       onClick={() => downloadResource(r.storage_path, r.file_name)}
-                      className="text-sm text-accent-hover underline"
+                      className="inline-flex items-center gap-2 text-xs font-semibold text-accent hover:underline"
                     >
-                      {r.file_name}
+                      <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      <span>{r.file_name}</span>
                     </button>
                   </li>
                 ))}
               </ul>
             )}
-          </div>
+          </SpotlightCard>
 
-          {/* Bottom Sequence Navigation Bar */}
-          <div className="mt-8 flex items-center justify-between border-t border-border pt-6">
+          <div className="mt-8 flex items-center justify-between border-t hairline-border pt-6">
             {prevStep && prevStep !== "start_of_track" ? (
-              <button
+              <TactileButton
                 type="button"
+                variant="secondary"
                 onClick={handleGoPrev}
-                className="inline-flex items-center gap-2 rounded border border-border px-4 py-2 text-sm font-medium text-ink-soft hover:bg-paper-raised hover:text-ink transition-colors"
+                className="px-4 py-2 text-xs"
               >
-                <span>←</span>
+                <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
                 <span>{prevStep.title || "Previous step"}</span>
-              </button>
+              </TactileButton>
             ) : (
-              <span className="text-xs text-ink-muted">Beginning of track</span>
+              <span className="text-xs text-ink-muted">
+                Beginning of track
+              </span>
             )}
 
             {nextStep === "track_finished" ? (
-              <button
+              <TactileButton
                 type="button"
                 onClick={handleGoNext}
-                className="inline-flex items-center gap-2 rounded bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent-hover transition-colors"
+                className="px-4 py-2 text-xs"
               >
-                <span>Complete track 🎉</span>
-                <span>→</span>
-              </button>
+                <span>Complete track</span>
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </TactileButton>
             ) : nextStep ? (
-              <button
+              <TactileButton
                 type="button"
                 onClick={handleGoNext}
-                className="inline-flex items-center gap-2 rounded bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent-hover transition-colors"
+                className="px-4 py-2 text-xs"
               >
                 <span>{getItemLabel(nextStep)}</span>
-                <span>→</span>
-              </button>
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </TactileButton>
             ) : (
-              <span className="text-xs text-ink-muted">End of available content</span>
+              <span className="text-xs text-ink-muted">
+                End of available content
+              </span>
             )}
           </div>
         </div>
 
-        <aside className="rounded border border-border bg-paper-raised p-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+        <aside className="h-fit rounded-2xl border hairline-border bg-paper-raised p-4 keylight-edge sticky top-24">
+          <p className="mb-3 micro-label text-[10px] text-ink-muted">
             {lesson.module_title}
           </p>
           <ul className="flex flex-col gap-1">
@@ -397,13 +464,23 @@ export default function ClassroomPage() {
                 <li key={s.id}>
                   <Link
                     href={`/dashboard/classroom/${s.id}`}
-                    className={`flex items-center gap-2 rounded px-3 py-2 text-sm ${
-                      active ? "bg-accent-tint text-ink font-semibold" : "text-ink-soft hover:bg-paper"
+                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors ${
+                      active
+                        ? "border border-accent/30 bg-accent-tint/80 font-semibold text-ink"
+                        : "text-ink-soft hover:bg-paper"
                     }`}
                   >
-                    <span className={done ? "text-accent-hover font-bold" : "text-ink-muted"}>
-                      {done ? "✓" : "○"}
-                    </span>
+                    {done ? (
+                      <CheckCircle2
+                        className="h-3.5 w-3.5 shrink-0 text-accent"
+                        strokeWidth={1.5}
+                      />
+                    ) : (
+                      <Circle
+                        className="h-3.5 w-3.5 shrink-0 text-ink-muted"
+                        strokeWidth={1.5}
+                      />
+                    )}
                     <span className="truncate">{s.title}</span>
                   </Link>
                 </li>

@@ -2,14 +2,22 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import { ArrowRight, CheckCircle2, Compass } from "lucide-react";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useProfile } from "@/lib/auth/useProfile";
+import {
+  Reveal,
+  snappySpring,
+  SpotlightCard,
+  TactileButton,
+} from "@/components/motion/MotionPrimitives";
 
 const LEVELS = [
-  { value: "beginner", label: "Beginner" },
-  { value: "intermediate", label: "Intermediate" },
-  { value: "advanced", label: "Advanced" },
+  { value: "beginner", label: "Beginner", hint: "New to blockchain & Web3" },
+  { value: "intermediate", label: "Intermediate", hint: "Familiar with wallets & dApps" },
+  { value: "advanced", label: "Advanced", hint: "Active builder or contributor" },
 ];
 
 const TRACKS = [
@@ -51,68 +59,125 @@ function PersonalizationForm() {
   }
 
   return (
-    <div className="mx-auto flex max-w-content flex-col items-center px-6 py-24">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded border border-border bg-paper-raised p-8"
-      >
-        <h1 className="font-display text-2xl text-ink">Personalize your learning path</h1>
-        <p className="mt-2 text-sm text-ink-muted">
-          This shapes what shows up on your dashboard first.
-        </p>
-
-        <fieldset className="mt-6">
-          <legend className="text-sm font-medium text-ink-soft">Select level</legend>
-          <div className="mt-2 flex flex-col gap-2">
-            {LEVELS.map((l) => (
-              <label
-                key={l.value}
-                className="flex items-center gap-2 rounded border border-border px-3 py-2 text-sm text-ink has-[:checked]:border-accent"
-              >
-                <input
-                  type="radio"
-                  name="level"
-                  value={l.value}
-                  checked={level === l.value}
-                  onChange={(e) => setLevel(e.target.value)}
-                />
-                {l.label}
-              </label>
-            ))}
+    <div className="mx-auto flex max-w-content flex-col items-center px-6 py-20 sm:py-24">
+      <Reveal immediate className="w-full max-w-lg">
+        <SpotlightCard interactive={false} className="p-8">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-tint px-3 py-1 micro-label text-[10px] text-accent">
+              <Compass className="h-3.5 w-3.5" strokeWidth={1.5} />
+              Step 2 of 2
+            </span>
+            <span className="font-mono text-[11px] text-ink-muted">
+              Path Focus
+            </span>
           </div>
-        </fieldset>
 
-        <fieldset className="mt-6">
-          <legend className="text-sm font-medium text-ink-soft">Select track</legend>
-          <div className="mt-2 flex flex-col gap-2">
-            {TRACKS.map((t) => (
-              <label
-                key={t.value}
-                className="flex items-center gap-2 rounded border border-border px-3 py-2 text-sm text-ink has-[:checked]:border-accent"
-              >
-                <input
-                  type="radio"
-                  name="track"
-                  value={t.value}
-                  checked={track === t.value}
-                  onChange={(e) => setTrack(e.target.value)}
-                />
-                {t.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+          <h1 className="mt-4 font-display text-2xl font-semibold text-ink sm:text-3xl">
+            Personalize your learning path
+          </h1>
+          <p className="mt-2 text-sm text-ink-muted">
+            This shapes what appears on your learning headquarters first.
+          </p>
 
-        {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
+          <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+            <fieldset>
+              <legend className="micro-label text-ink-muted">
+                Current Experience Level
+              </legend>
+              <div className="mt-2.5 flex flex-col gap-2">
+                {LEVELS.map((l) => {
+                  const selected = level === l.value;
+                  return (
+                    <motion.label
+                      key={l.value}
+                      whileTap={{ scale: 0.985 }}
+                      transition={snappySpring}
+                      className={`flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3 text-sm transition-colors ${
+                        selected
+                          ? "border-accent bg-accent-tint/60 text-ink"
+                          : "hairline-border bg-paper text-ink-soft hover:bg-paper-hover"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="radio"
+                          name="level"
+                          value={l.value}
+                          checked={selected}
+                          onChange={(e) => setLevel(e.target.value)}
+                          className="sr-only"
+                        />
+                        <CheckCircle2
+                          className={`h-4 w-4 ${
+                            selected ? "text-accent" : "text-ink-muted/40"
+                          }`}
+                          strokeWidth={1.5}
+                        />
+                        <span className="font-semibold text-ink">{l.label}</span>
+                      </div>
+                      <span className="text-xs text-ink-muted">{l.hint}</span>
+                    </motion.label>
+                  );
+                })}
+              </div>
+            </fieldset>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="mt-8 w-full rounded bg-accent px-5 py-3 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover disabled:opacity-60"
-        >
-          {submitting ? "Saving…" : "Personalize my learning path"}
-        </button>
-      </form>
+            <fieldset>
+              <legend className="micro-label text-ink-muted">
+                Track Focus
+              </legend>
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                {TRACKS.map((t) => {
+                  const selected = track === t.value;
+                  return (
+                    <motion.label
+                      key={t.value}
+                      whileTap={{ scale: 0.97 }}
+                      transition={snappySpring}
+                      className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-3 text-sm transition-colors ${
+                        selected
+                          ? "border-accent bg-accent-tint/60 font-semibold text-ink"
+                          : "hairline-border bg-paper text-ink-soft hover:bg-paper-hover"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="track"
+                        value={t.value}
+                        checked={selected}
+                        onChange={(e) => setTrack(e.target.value)}
+                        className="sr-only"
+                      />
+                      <CheckCircle2
+                        className={`h-4 w-4 ${
+                          selected ? "text-accent" : "text-ink-muted/40"
+                        }`}
+                        strokeWidth={1.5}
+                      />
+                      <span>{t.label}</span>
+                    </motion.label>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            {error && (
+              <p className="text-xs font-medium text-red-400">{error}</p>
+            )}
+
+            <TactileButton
+              type="submit"
+              disabled={submitting}
+              className="w-full py-3 text-sm"
+            >
+              <span>
+                {submitting ? "Saving…" : "Personalize my learning path"}
+              </span>
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+            </TactileButton>
+          </form>
+        </SpotlightCard>
+      </Reveal>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Lightbulb, Trophy } from "lucide-react";
+import { SpotlightCard } from "@/components/motion/MotionPrimitives";
 
 export interface WaitlistLeaderboardEntry {
   rank: number;
@@ -32,40 +34,47 @@ export function WaitlistLeaderboard({ waitlistId }: { waitlistId?: string }) {
           setCurrentUserRank(data.currentUserRank);
         }
       })
-      .catch((err) => console.error("Failed to load waitlist leaderboard:", err))
+      .catch((err) =>
+        console.error("Failed to load waitlist leaderboard:", err)
+      )
       .finally(() => setLoading(false));
   }, [waitlistId]);
 
   return (
-    <div className="mt-12 rounded-2xl border border-border bg-paper-raised p-6 sm:p-8 shadow-sm">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
+    <SpotlightCard interactive={false} className="mt-12 p-6 sm:p-8">
+      <div className="flex flex-col justify-between gap-4 border-b hairline-border pb-6 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xl">🏆</span>
-            <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-accent">
+            <Trophy className="h-4 w-4 text-accent" strokeWidth={1.5} />
+            <span className="rounded-full border border-accent/30 bg-accent-tint px-2.5 py-0.5 micro-label text-[10px] text-accent">
               Scholar Referral Challenge
             </span>
           </div>
-          <h2 className="mt-2 font-display text-2xl font-bold text-ink">
+          <h2 className="mt-2.5 font-display text-2xl font-semibold text-ink">
             Top Inviters Leaderboard
           </h2>
-          <p className="mt-1 text-xs sm:text-sm text-ink-muted">
-            Earn <strong className="text-accent">10 XP</strong> per verified referral. Top inviters gain guaranteed VIP cohort placement and early scholarship review.
+          <p className="mt-1 text-xs text-ink-muted sm:text-sm">
+            Earn <strong className="text-accent">10 XP</strong> per verified
+            referral. Top inviters gain guaranteed cohort placement priority.
           </p>
         </div>
 
         {currentUserRank && (
-          <div className="flex shrink-0 items-center gap-4 rounded-xl border border-accent/30 bg-accent/5 px-4 py-3">
+          <div className="flex shrink-0 items-center gap-4 rounded-xl border border-accent/30 bg-accent-tint/50 px-4 py-3">
             <div className="text-right">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Your Position</p>
-              <p className="font-display text-lg font-bold text-ink">
+              <p className="micro-label text-[10px] text-ink-muted">
+                Your Position
+              </p>
+              <p className="font-display text-lg font-semibold text-ink">
                 {currentUserRank.rank ? `#${currentUserRank.rank}` : "Unranked"}
               </p>
             </div>
             <div className="h-8 w-px bg-border" />
             <div className="text-left">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Referral XP</p>
-              <p className="font-display text-lg font-bold text-accent">
+              <p className="micro-label text-[10px] text-ink-muted">
+                Referral XP
+              </p>
+              <p className="font-mono text-lg font-bold text-accent">
                 {currentUserRank.xp} XP
               </p>
             </div>
@@ -79,20 +88,21 @@ export function WaitlistLeaderboard({ waitlistId }: { waitlistId?: string }) {
         </div>
       ) : leaderboard.length === 0 ? (
         <div className="py-12 text-center text-xs text-ink-muted">
-          No verified referrals yet. Share your invite link below to claim Rank #1!
+          No verified referrals yet. Share your invite link above to claim Rank
+          #1!
         </div>
       ) : (
         <div className="mt-6 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-border text-[11px] uppercase tracking-wider text-ink-muted">
-                <th className="pb-3 pl-2 font-semibold">Rank</th>
-                <th className="pb-3 font-semibold">Scholar</th>
-                <th className="pb-3 text-center font-semibold">Verified Invites</th>
-                <th className="pb-3 pr-2 text-right font-semibold">Referral XP</th>
+              <tr className="border-b hairline-border micro-label text-[10px] text-ink-muted">
+                <th className="pb-3 pl-2">Rank</th>
+                <th className="pb-3">Scholar</th>
+                <th className="pb-3 text-center">Verified Invites</th>
+                <th className="pb-3 pr-2 text-right">Referral XP</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/60">
+            <tbody className="divide-y hairline-border">
               {leaderboard.map((entry) => {
                 const isCurrent = waitlistId && entry.id === waitlistId;
                 return (
@@ -100,29 +110,23 @@ export function WaitlistLeaderboard({ waitlistId }: { waitlistId?: string }) {
                     key={entry.id}
                     className={`transition-colors ${
                       isCurrent
-                        ? "bg-accent/10 font-semibold text-ink"
-                        : "hover:bg-paper text-ink-soft"
+                        ? "bg-accent-tint/40 font-semibold text-ink"
+                        : "text-ink-soft hover:bg-paper"
                     }`}
                   >
                     <td className="py-3 pl-2">
                       <span
-                        className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${
+                        className={`inline-flex h-6 w-6 items-center justify-center rounded-lg border font-mono text-[11px] font-bold ${
                           entry.rank === 1
-                            ? "bg-amber-400/20 text-amber-500 border border-amber-400/40"
+                            ? "border-amber-400/40 bg-amber-400/15 text-amber-400"
                             : entry.rank === 2
-                            ? "bg-slate-300/20 text-slate-400 border border-slate-300/40"
+                            ? "border-slate-300/40 bg-slate-300/15 text-slate-300"
                             : entry.rank === 3
-                            ? "bg-amber-700/20 text-amber-600 border border-amber-700/40"
-                            : "bg-paper border border-border text-ink-muted"
+                            ? "border-amber-600/40 bg-amber-600/15 text-amber-500"
+                            : "hairline-border bg-paper text-ink-muted"
                         }`}
                       >
-                        {entry.rank === 1
-                          ? "🥇"
-                          : entry.rank === 2
-                          ? "🥈"
-                          : entry.rank === 3
-                          ? "🥉"
-                          : entry.rank}
+                        {entry.rank}
                       </span>
                     </td>
                     <td className="py-3 font-mono">
@@ -149,9 +153,14 @@ export function WaitlistLeaderboard({ waitlistId }: { waitlistId?: string }) {
         </div>
       )}
 
-      <div className="mt-6 rounded-xl border border-dashed border-border bg-paper/50 p-4 text-xs text-ink-muted flex flex-col sm:flex-row items-center justify-between gap-3">
-        <span>💡 <strong>Tip:</strong> Each verified referral awards +10 XP immediately upon email confirmation and syncs with your permanent Student Profile when the cohort opens.</span>
+      <div className="mt-6 flex items-center gap-2.5 rounded-xl border border-dashed hairline-border bg-paper/60 p-4 text-xs text-ink-muted">
+        <Lightbulb className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.5} />
+        <span>
+          <strong>Tip:</strong> Each verified referral awards +10 XP immediately
+          upon email confirmation and syncs with your permanent Student Profile
+          when the cohort opens.
+        </span>
       </div>
-    </div>
+    </SpotlightCard>
   );
 }

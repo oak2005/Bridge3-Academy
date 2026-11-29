@@ -2,9 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowRight, GraduationCap } from "lucide-react";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useProfile } from "@/lib/auth/useProfile";
+import {
+  Reveal,
+  SpotlightCard,
+  TactileButton,
+} from "@/components/motion/MotionPrimitives";
 
 const ROLE_INTERESTS = [
   { value: "developer", label: "Developer" },
@@ -45,53 +51,68 @@ function ProfileForm() {
   }
 
   return (
-    <div className="mx-auto flex max-w-content flex-col items-center px-6 py-24">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded border border-border bg-paper-raised p-8"
-      >
-        <h1 className="font-display text-2xl text-ink">A couple more details</h1>
-        <p className="mt-2 text-sm text-ink-muted">
-          Google doesn&rsquo;t share this with us, so we need it directly.
-        </p>
+    <div className="mx-auto flex max-w-content flex-col items-center px-6 py-20 sm:py-24">
+      <Reveal immediate className="w-full max-w-md">
+        <SpotlightCard interactive={false} className="p-8">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-tint px-3 py-1 micro-label text-[10px] text-accent">
+              <GraduationCap className="h-3.5 w-3.5" strokeWidth={1.5} />
+              Step 1 of 2
+            </span>
+            <span className="font-mono text-[11px] text-ink-muted">Profile</span>
+          </div>
 
-        <label className="mt-6 block text-sm font-medium text-ink-soft">
-          University
-          <input
-            type="text"
-            value={university}
-            onChange={(e) => setUniversity(e.target.value)}
-            className="mt-1 w-full rounded border border-border bg-paper px-3 py-2 text-sm text-ink focus:border-accent"
-            placeholder="e.g. University of Lagos"
-          />
-        </label>
+          <h1 className="mt-4 font-display text-2xl font-semibold text-ink sm:text-3xl">
+            A couple more details
+          </h1>
+          <p className="mt-2 text-sm text-ink-muted">
+            Google doesn&rsquo;t share your university or track interest with
+            us, so we ask directly once.
+          </p>
 
-        <label className="mt-4 block text-sm font-medium text-ink-soft">
-          Role interest
-          <select
-            value={roleInterest}
-            onChange={(e) => setRoleInterest(e.target.value)}
-            className="mt-1 w-full rounded border border-border bg-paper px-3 py-2 text-sm text-ink focus:border-accent"
-          >
-            <option value="">Select one</option>
-            {ROLE_INTERESTS.map((r) => (
-              <option key={r.value} value={r.value}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-        </label>
+          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+            <label className="block text-xs font-semibold text-ink-soft">
+              University / Institute
+              <input
+                type="text"
+                value={university}
+                onChange={(e) => setUniversity(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border hairline-border bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+                placeholder="e.g. University of Lagos"
+              />
+            </label>
 
-        {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
+            <label className="block text-xs font-semibold text-ink-soft">
+              Role interest
+              <select
+                value={roleInterest}
+                onChange={(e) => setRoleInterest(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border hairline-border bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
+              >
+                <option value="">Select one</option>
+                {ROLE_INTERESTS.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="mt-8 w-full rounded bg-accent px-5 py-3 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover disabled:opacity-60"
-        >
-          {submitting ? "Saving…" : "Continue"}
-        </button>
-      </form>
+            {error && (
+              <p className="text-xs font-medium text-red-400">{error}</p>
+            )}
+
+            <TactileButton
+              type="submit"
+              disabled={submitting}
+              className="w-full py-3 text-sm"
+            >
+              <span>{submitting ? "Saving…" : "Continue"}</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+            </TactileButton>
+          </form>
+        </SpotlightCard>
+      </Reveal>
     </div>
   );
 }

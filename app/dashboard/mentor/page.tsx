@@ -3,8 +3,15 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { motion } from "framer-motion";
+import { ArrowRight, CheckCircle2, Search } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useProfile } from "@/lib/auth/useProfile";
+import {
+  Reveal,
+  snappySpring,
+  SpotlightCard,
+} from "@/components/motion/MotionPrimitives";
 
 interface QueueItem {
   type: "assignment" | "capstone";
@@ -33,8 +40,9 @@ export default function MentorDashboardPage() {
   const [quizOverview, setQuizOverview] = useState<QuizOverviewRow[]>([]);
   const [error, setError] = useState("");
 
-  // Filter & Search states
-  const [filterType, setFilterType] = useState<"all" | "assignment" | "capstone">("all");
+  const [filterType, setFilterType] = useState<
+    "all" | "assignment" | "capstone"
+  >("all");
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
@@ -45,7 +53,8 @@ export default function MentorDashboardPage() {
   }, [profile, profileLoading, router]);
 
   useEffect(() => {
-    if (!profile || (profile.role !== "mentor" && profile.role !== "admin")) return;
+    if (!profile || (profile.role !== "mentor" && profile.role !== "admin"))
+      return;
 
     (async () => {
       try {
@@ -78,7 +87,6 @@ export default function MentorDashboardPage() {
     })();
   }, [profile]);
 
-  // Optimized filtered queue
   const filteredQueue = useMemo(() => {
     return queue.filter((item) => {
       const matchesType = filterType === "all" || item.type === filterType;
@@ -96,13 +104,9 @@ export default function MentorDashboardPage() {
 
   if (profileLoading || loading) {
     return (
-      <div className="mx-auto max-w-content px-6 py-10">
-        <div className="h-8 w-48 animate-pulse rounded bg-paper-raised" />
-        <div className="mt-4 h-4 w-72 animate-pulse rounded bg-paper-raised" />
-        <div className="mt-8 space-y-3">
-          <div className="h-20 w-full animate-pulse rounded-xl border border-border bg-paper-raised" />
-          <div className="h-20 w-full animate-pulse rounded-xl border border-border bg-paper-raised" />
-        </div>
+      <div className="mx-auto max-w-content px-6 py-10 space-y-4">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-paper-raised" />
+        <div className="h-24 w-full animate-pulse rounded-2xl border hairline-border bg-paper-raised" />
       </div>
     );
   }
@@ -113,94 +117,97 @@ export default function MentorDashboardPage() {
 
   return (
     <div className="mx-auto max-w-content px-6 py-10">
-      {/* Header */}
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl text-ink">Mentor Dashboard</h1>
-        <p className="mt-1 text-xs sm:text-sm text-ink-muted">
-          Review student project submissions, grade workshop deliverables, and guide scholars to graduation.
+      <Reveal immediate>
+        <span className="micro-label text-accent">Practitioner Review</span>
+        <h1 className="mt-1 font-display text-2xl font-semibold text-ink sm:text-3xl">
+          Mentor Dashboard
+        </h1>
+        <p className="mt-1 text-xs text-ink-muted sm:text-sm">
+          Review student submissions, provide actionable written feedback, and
+          mark deliverables Approved or Needs Revision.
         </p>
-      </div>
+      </Reveal>
 
       {error && (
-        <div className="mt-6 rounded-lg border border-red-300 bg-red-50 p-4 text-xs font-semibold text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
-          ✕ {error}
+        <div className="mt-6 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-xs font-semibold text-red-400">
+          {error}
         </div>
       )}
 
-      {/* Review Queue Section */}
       <div className="mt-8">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2.5">
             <h2 className="font-display text-lg font-semibold text-ink">
               Pending Submissions
             </h2>
-            <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-accent-contrast">
+            <span className="rounded-full bg-accent px-2.5 py-0.5 font-mono text-xs font-bold text-accent-contrast">
               {queue.length}
             </span>
           </div>
 
-          {/* Quick Filter Tabs */}
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setFilterType("all")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                filterType === "all"
-                  ? "bg-accent text-accent-contrast"
-                  : "border border-border bg-paper text-ink-muted hover:bg-paper-hover"
-              }`}
-            >
-              All ({queue.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilterType("assignment")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                filterType === "assignment"
-                  ? "bg-accent text-accent-contrast"
-                  : "border border-border bg-paper text-ink-muted hover:bg-paper-hover"
-              }`}
-            >
-              Workshops ({assignmentsCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilterType("capstone")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                filterType === "capstone"
-                  ? "bg-accent text-accent-contrast"
-                  : "border border-border bg-paper text-ink-muted hover:bg-paper-hover"
-              }`}
-            >
-              Capstones ({capstonesCount})
-            </button>
+            {(
+              [
+                { id: "all", label: `All (${queue.length})` },
+                { id: "assignment", label: `Workshops (${assignmentsCount})` },
+                { id: "capstone", label: `Capstones (${capstonesCount})` },
+              ] as const
+            ).map((tab) => {
+              const active = filterType === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilterType(tab.id)}
+                  className={`relative rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? "text-ink"
+                      : "border hairline-border bg-paper-raised text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="mentor-filter-tab"
+                      transition={snappySpring}
+                      className="absolute inset-0 rounded-xl border border-accent/40 bg-accent-tint/90"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Search Filter Bar */}
         {queue.length > 0 && (
-          <div className="mt-4">
+          <div className="relative mt-4 sm:max-w-md">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-ink-muted"
+              strokeWidth={1.5}
+            />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter by student name or assignment title..."
-              className="w-full sm:max-w-md rounded-lg border border-border bg-paper px-3.5 py-2 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+              className="w-full rounded-xl border hairline-border bg-paper-raised py-2 pl-10 pr-3.5 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
             />
           </div>
         )}
 
-        {/* Queue Items */}
         {queue.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-border bg-paper-raised p-8 text-center">
-            <span className="text-2xl">🎉</span>
-            <p className="mt-2 text-sm font-semibold text-ink">All caught up!</p>
+          <SpotlightCard interactive={false} className="mt-4 p-8 text-center">
+            <CheckCircle2
+              className="mx-auto h-7 w-7 text-accent"
+              strokeWidth={1.5}
+            />
+            <p className="mt-2 text-sm font-semibold text-ink">All caught up</p>
             <p className="mt-1 text-xs text-ink-muted">
               No workshop submissions or capstones are pending review right now.
             </p>
-          </div>
+          </SpotlightCard>
         ) : filteredQueue.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-border bg-paper-raised p-8 text-center">
+          <SpotlightCard interactive={false} className="mt-4 p-8 text-center">
             <p className="text-xs text-ink-muted">
               No submissions match &ldquo;{searchQuery}&rdquo; in this tab.
             </p>
@@ -214,27 +221,32 @@ export default function MentorDashboardPage() {
             >
               Clear filters
             </button>
-          </div>
+          </SpotlightCard>
         ) : (
-          <div className="mt-4 divide-y divide-border rounded-xl border border-border bg-paper-raised shadow-sm overflow-hidden">
+          <SpotlightCard
+            interactive={false}
+            className="mt-4 divide-y hairline-border overflow-hidden"
+          >
             {filteredQueue.map((item) => (
               <Link
                 key={`${item.type}-${item.submissionId}`}
                 href={`/dashboard/mentor/review/${item.type}/${item.submissionId}`}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 transition-colors hover:bg-paper-hover"
+                className="flex flex-col justify-between gap-3 p-4 transition-colors hover:bg-paper-hover sm:flex-row sm:items-center"
               >
                 <div>
                   <div className="flex items-center gap-2">
                     <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                         item.type === "capstone"
-                          ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                          ? "bg-amber-500/15 text-amber-400"
                           : "bg-accent-tint text-accent"
                       }`}
                     >
                       {item.type === "assignment" ? "Workshop" : "Capstone"}
                     </span>
-                    <span className="text-xs font-bold text-ink">{item.title}</span>
+                    <span className="text-xs font-bold text-ink">
+                      {item.title}
+                    </span>
                   </div>
                   <p className="mt-1 text-xs text-ink-muted">
                     Submitted by <strong>{item.studentName}</strong> ·{" "}
@@ -244,21 +256,26 @@ export default function MentorDashboardPage() {
                     })}
                   </p>
                   {item.preview && (
-                    <p className="mt-1 line-clamp-1 text-xs text-ink-soft italic">
+                    <p className="mt-1 line-clamp-1 text-xs italic text-ink-soft">
                       &ldquo;{item.preview}&rdquo;
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="rounded-full border border-border bg-paper px-2.5 py-1 text-[11px] font-medium text-ink-muted">
-                    {item.status === "submitted" ? "Pending Grade" : "Needs Review"}
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="rounded-full border hairline-border bg-paper px-2.5 py-1 text-[11px] font-medium text-ink-muted">
+                    {item.status === "submitted"
+                      ? "Pending Review"
+                      : "Needs Review"}
                   </span>
-                  <span className="text-xs font-bold text-accent">Review →</span>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-accent">
+                    <span>Review</span>
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </span>
                 </div>
               </Link>
             ))}
-          </div>
+          </SpotlightCard>
         )}
       </div>
 
@@ -268,34 +285,47 @@ export default function MentorDashboardPage() {
           Automated Quiz Activity
         </h2>
         <p className="mt-0.5 text-xs text-ink-muted">
-          Informational summary — module quizzes are server-graded automatically with 80% passing thresholds.
+          Module quizzes are server-graded automatically upon submission.
         </p>
 
         {quizOverview.length === 0 ? (
-          <p className="mt-3 text-xs text-ink-muted">No quiz activity recorded yet.</p>
+          <p className="mt-3 text-xs text-ink-muted">
+            No quiz activity recorded yet.
+          </p>
         ) : (
-          <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-paper-raised shadow-sm">
+          <SpotlightCard
+            interactive={false}
+            className="mt-4 overflow-x-auto"
+          >
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-paper font-semibold text-ink">
+              <thead className="border-b hairline-border bg-paper text-ink">
                 <tr>
-                  <th className="p-3">Scholar Name</th>
-                  <th className="p-3">Quizzes Passed</th>
-                  <th className="p-3">Total Attempts</th>
+                  <th className="p-3.5 micro-label text-[10px] text-ink-muted">
+                    Scholar Name
+                  </th>
+                  <th className="p-3.5 micro-label text-[10px] text-ink-muted">
+                    Quizzes Passed
+                  </th>
+                  <th className="p-3.5 micro-label text-[10px] text-ink-muted">
+                    Total Attempts
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
+              <tbody className="divide-y hairline-border">
                 {quizOverview.map((row) => (
-                  <tr key={row.studentId} className="hover:bg-paper-hover">
-                    <td className="p-3 font-medium text-ink">{row.name}</td>
-                    <td className="p-3 text-ink-soft">
+                  <tr key={row.studentId} className="hover:bg-paper-hover/60">
+                    <td className="p-3.5 font-medium text-ink">{row.name}</td>
+                    <td className="p-3.5 font-mono text-ink-soft">
                       {row.quizzesPassed} / {row.totalQuizzes}
                     </td>
-                    <td className="p-3 text-ink-soft">{row.totalAttempts}</td>
+                    <td className="p-3.5 font-mono text-ink-soft">
+                      {row.totalAttempts}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </SpotlightCard>
         )}
       </div>
     </div>

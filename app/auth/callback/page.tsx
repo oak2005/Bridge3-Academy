@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { AlertCircle, ArrowLeft } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { SpotlightCard } from "@/components/motion/MotionPrimitives";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -12,9 +15,6 @@ export default function AuthCallbackPage() {
     let cancelled = false;
 
     async function completeSignIn() {
-      // supabase-js processes the OAuth redirect automatically on load, but
-      // that can take a moment, so we give it a few short retries rather
-      // than checking exactly once.
       for (let attempt = 0; attempt < 10; attempt++) {
         const { data } = await supabaseBrowser.auth.getSession();
         if (data.session) {
@@ -24,21 +24,24 @@ export default function AuthCallbackPage() {
 
           const { data: profile } = await supabaseBrowser
             .from("profiles")
-            .select("university, role_interest, onboarding_completed, role, is_active")
+            .select(
+              "university, role_interest, onboarding_completed, role, is_active"
+            )
             .eq("id", userId)
             .maybeSingle();
 
           if (cancelled) return;
 
-          // 1. If account is deactivated, sign out immediately
           if (profile && !profile.is_active) {
             await supabaseBrowser.auth.signOut();
             router.replace("/login?deactivated=1");
             return;
           }
 
-          // 2. Admins and Mentors ALWAYS have access at all times
-          if (profile && (profile.role === "admin" || profile.role === "mentor")) {
+          if (
+            profile &&
+            (profile.role === "admin" || profile.role === "mentor")
+          ) {
             if (!profile.university || !profile.role_interest) {
               router.replace("/onboarding/profile");
             } else if (!profile.onboarding_completed) {
@@ -49,7 +52,6 @@ export default function AuthCallbackPage() {
             return;
           }
 
-          // 3. For student / public users: check registration gate & waitlist verification
           try {
             const checkRes = await fetch("/api/auth/check-access", {
               method: "POST",
@@ -76,7 +78,6 @@ export default function AuthCallbackPage() {
             return;
           }
 
-          // 4. Access permitted: continue onboarding or dashboard
           if (!profile || !profile.university || !profile.role_interest) {
             router.replace("/onboarding/profile");
           } else if (!profile.onboarding_completed) {
@@ -100,17 +101,35 @@ export default function AuthCallbackPage() {
   }, [router]);
 
   return (
-    <div className="mx-auto max-w-content px-6 py-24 text-center">
-      {error ? (
-        <>
-          <p className="text-red-700">{error}</p>
-          <a href="/login" className="mt-3 inline-block text-sm font-semibold text-accent-hover underline">
-            Back to login
-          </a>
-        </>
-      ) : (
-        <p className="text-ink-muted">Signing you in…</p>
-      )}
+    <div className="mx-auto flex max-w-content justify-center px-6 py-24 text-center">
+      <SpotlightCard interactive={false} className="w-full max-w-sm p-8">
+        {error ? (
+          <>
+            <AlertCircle
+              className="mx-auto h-8 w-8 text-red-400"
+              strokeWidth={1.5}
+            />
+            <p className="mt-3 text-sm font-medium text-red-400">{error}</p>
+            <Link
+              href="/login"
+              className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Back to login</span>
+            </Link>
+          </>
+        ) : (
+          <>
+            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+            <p className="mt-4 text-sm font-medium text-ink">
+              Signing you in…
+            </p>
+            <p className="mt-1 text-xs text-ink-muted">
+              Verifying session and cohort permissions.
+            </p>
+          </>
+        )}
+      </SpotlightCard>
     </div>
   );
 }

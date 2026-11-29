@@ -1,7 +1,21 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { motion } from "framer-motion";
+import {
+  BookOpen,
+  Headphones,
+  Pause,
+  Play,
+  RotateCcw,
+  RotateCw,
+} from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import {
+  snappySpring,
+  SpotlightCard,
+  TactileButton,
+} from "@/components/motion/MotionPrimitives";
 
 interface AudioPlayerProps {
   notes: string;
@@ -11,19 +25,22 @@ interface AudioPlayerProps {
 
 const SPEEDS = [0.75, 1.0, 1.25, 1.5, 2.0];
 
-export function AudioPlayer({ notes, audioPath, lessonTitle }: AudioPlayerProps) {
+export function AudioPlayer({
+  notes,
+  audioPath,
+  lessonTitle,
+}: AudioPlayerProps) {
   const [mode, setMode] = useState<"read" | "listen">("read");
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState(1.0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
 
-  // HTML5 audio state
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
-  // Web Speech fallback state
-  const [speechSynthesisAvailable, setSpeechSynthesisAvailable] = useState(false);
+  const [speechSynthesisAvailable, setSpeechSynthesisAvailable] =
+    useState(false);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   useEffect(() => {
@@ -32,19 +49,19 @@ export function AudioPlayer({ notes, audioPath, lessonTitle }: AudioPlayerProps)
     }
   }, []);
 
-  // Fetch or construct public URL if audioPath is provided
   useEffect(() => {
     if (!audioPath) {
       setAudioUrl(null);
       return;
     }
-    const { data } = supabaseBrowser.storage.from("lesson-audio").getPublicUrl(audioPath);
+    const { data } = supabaseBrowser.storage
+      .from("lesson-audio")
+      .getPublicUrl(audioPath);
     if (data?.publicUrl) {
       setAudioUrl(data.publicUrl);
     }
   }, [audioPath]);
 
-  // Clean up speech synthesis on unmount
   useEffect(() => {
     return () => {
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -53,7 +70,6 @@ export function AudioPlayer({ notes, audioPath, lessonTitle }: AudioPlayerProps)
     };
   }, []);
 
-  // Handle Play/Pause
   function handleTogglePlay() {
     if (audioUrl) {
       if (!audioRef.current) return;
@@ -70,7 +86,7 @@ export function AudioPlayer({ notes, audioPath, lessonTitle }: AudioPlayerProps)
         window.speechSynthesis.cancel();
         setIsPlaying(false);
       } else {
-        window.speechSynthesis.cancel(); // Stop any pending
+        window.speechSynthesis.cancel();
         const cleanText = notes.replace(/[#*_`~>-]/g, " ").trim();
         const utt = new SpeechSynthesisUtterance(cleanText);
         utt.rate = speed;
@@ -89,7 +105,6 @@ export function AudioPlayer({ notes, audioPath, lessonTitle }: AudioPlayerProps)
       audioRef.current.playbackRate = newSpeed;
     }
     if (speechSynthesisAvailable && isPlaying) {
-      // Re-trigger speech synthesis with new rate
       window.speechSynthesis.cancel();
       const cleanText = notes.replace(/[#*_`~>-]/g, " ").trim();
       const utt = new SpeechSynthesisUtterance(cleanText);
@@ -103,7 +118,10 @@ export function AudioPlayer({ notes, audioPath, lessonTitle }: AudioPlayerProps)
 
   function handleSeek(seconds: number) {
     if (audioRef.current) {
-      const nextTime = Math.max(0, Math.min(duration, audioRef.current.currentTime + seconds));
+      const nextTime = Math.max(
+        0,
+        Math.min(duration, audioRef.current.currentTime + seconds)
+      );
       audioRef.current.currentTime = nextTime;
       setCurrentTime(nextTime);
     }
@@ -124,55 +142,63 @@ export function AudioPlayer({ notes, audioPath, lessonTitle }: AudioPlayerProps)
   }
 
   return (
-    <div className="mt-6 rounded-xl border border-border bg-paper-raised p-6 shadow-sm">
-      {/* Read / Listen toggle tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-        <div className="flex rounded-lg bg-paper p-1 border border-border">
+    <SpotlightCard interactive={false} className="mt-6 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b hairline-border pb-4">
+        <div className="flex rounded-xl border hairline-border bg-paper p-1">
           <button
             type="button"
             onClick={() => setMode("read")}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
-              mode === "read"
-                ? "bg-accent text-accent-contrast shadow-sm"
-                : "text-ink-soft hover:text-ink"
+            className={`relative flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              mode === "read" ? "text-ink" : "text-ink-soft hover:text-ink"
             }`}
           >
-            <span>📖</span>
-            <span>Read Notes</span>
+            {mode === "read" && (
+              <motion.span
+                layoutId="classroom-audio-tab"
+                transition={snappySpring}
+                className="absolute inset-0 rounded-lg border border-accent/30 bg-accent-tint/90"
+              />
+            )}
+            <BookOpen className="relative z-10 h-3.5 w-3.5 text-accent" strokeWidth={1.5} />
+            <span className="relative z-10">Read Notes</span>
           </button>
+
           <button
             type="button"
             onClick={() => setMode("listen")}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all ${
-              mode === "listen"
-                ? "bg-accent text-accent-contrast shadow-sm"
-                : "text-ink-soft hover:text-ink"
+            className={`relative flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              mode === "listen" ? "text-ink" : "text-ink-soft hover:text-ink"
             }`}
           >
-            <span>🎧</span>
-            <span>Listen (Audio)</span>
+            {mode === "listen" && (
+              <motion.span
+                layoutId="classroom-audio-tab"
+                transition={snappySpring}
+                className="absolute inset-0 rounded-lg border border-accent/30 bg-accent-tint/90"
+              />
+            )}
+            <Headphones className="relative z-10 h-3.5 w-3.5 text-accent" strokeWidth={1.5} />
+            <span className="relative z-10">Listen (Audio)</span>
           </button>
         </div>
 
         {mode === "listen" && (
-          <span className="rounded-full border border-accent/30 bg-accent-tint px-2.5 py-1 text-[11px] font-medium text-accent">
-            {audioUrl ? "🎙️ High Quality Audio" : "🔊 Browser Voice"}
+          <span className="rounded-full border border-accent/30 bg-accent-tint px-3 py-1 micro-label text-[10px] text-accent">
+            {audioUrl ? "Studio Audio" : "Browser Voice"}
           </span>
         )}
       </div>
 
-      {/* Mode: Read */}
       {mode === "read" && (
-        <div className="mt-4">
+        <div className="mt-5">
           <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">
             {notes || "No written notes for this lesson yet."}
           </p>
         </div>
       )}
 
-      {/* Mode: Listen */}
       {mode === "listen" && (
-        <div className="mt-4 flex flex-col gap-4">
+        <div className="mt-5 flex flex-col gap-4">
           {audioUrl && (
             <audio
               ref={audioRef}
@@ -191,21 +217,25 @@ export function AudioPlayer({ notes, audioPath, lessonTitle }: AudioPlayerProps)
             />
           )}
 
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs text-ink-muted">Audio narration for:</p>
-              <h4 className="text-sm font-semibold text-ink">{lessonTitle}</h4>
+              <p className="micro-label text-[10px] text-ink-muted">
+                Audio narration
+              </p>
+              <h4 className="mt-0.5 font-display text-base font-semibold text-ink">
+                {lessonTitle}
+              </h4>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 rounded-xl border hairline-border bg-paper p-1">
               {SPEEDS.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => handleSpeedChange(s)}
-                  className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
+                  className={`rounded-lg px-2 py-1 font-mono text-[11px] font-medium transition-colors ${
                     speed === s
-                      ? "bg-accent text-accent-contrast"
-                      : "text-ink-muted hover:bg-paper hover:text-ink"
+                      ? "bg-accent text-accent-contrast font-bold"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   {s}x
@@ -214,9 +244,8 @@ export function AudioPlayer({ notes, audioPath, lessonTitle }: AudioPlayerProps)
             </div>
           </div>
 
-          {/* Audio progress bar for HTML5 audio */}
           {audioUrl && duration > 0 && (
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1.5">
               <input
                 type="range"
                 min={0}
@@ -224,50 +253,53 @@ export function AudioPlayer({ notes, audioPath, lessonTitle }: AudioPlayerProps)
                 step={0.1}
                 value={currentTime}
                 onChange={handleSliderChange}
-                className="w-full accent-accent h-1.5 cursor-pointer bg-border rounded-lg"
+                className="h-1.5 w-full cursor-pointer rounded-lg bg-border accent-accent"
               />
-              <div className="flex justify-between text-[11px] text-ink-muted">
+              <div className="flex justify-between font-mono text-[11px] text-ink-muted">
                 <span>{formatTime(currentTime)}</span>
                 <span>{formatTime(duration)}</span>
               </div>
             </div>
           )}
 
-          {/* Player controls */}
           <div className="flex items-center justify-center gap-4 pt-2">
             {audioUrl && (
-              <button
+              <TactileButton
                 type="button"
+                variant="secondary"
                 onClick={() => handleSeek(-10)}
-                className="rounded-full border border-border p-2 text-xs text-ink-soft hover:bg-paper hover:text-ink transition-colors"
+                className="rounded-full px-3 py-2 text-xs"
                 title="Rewind 10 seconds"
               >
-                ↺ -10s
-              </button>
+                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span>10s</span>
+              </TactileButton>
             )}
 
-            <button
+            <TactileButton
               type="button"
               onClick={handleTogglePlay}
-              className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-accent-contrast shadow-md hover:bg-accent-hover transition-transform active:scale-95"
+              className="h-12 w-12 rounded-full p-0"
               aria-label={isPlaying ? "Pause audio" : "Play audio"}
             >
               {isPlaying ? (
-                <span className="text-base font-bold">⏸</span>
+                <Pause className="h-5 w-5" strokeWidth={1.5} />
               ) : (
-                <span className="ml-0.5 text-base font-bold">▶</span>
+                <Play className="h-5 w-5 ml-0.5" strokeWidth={1.5} />
               )}
-            </button>
+            </TactileButton>
 
             {audioUrl && (
-              <button
+              <TactileButton
                 type="button"
+                variant="secondary"
                 onClick={() => handleSeek(10)}
-                className="rounded-full border border-border p-2 text-xs text-ink-soft hover:bg-paper hover:text-ink transition-colors"
+                className="rounded-full px-3 py-2 text-xs"
                 title="Forward 10 seconds"
               >
-                +10s ↻
-              </button>
+                <span>10s</span>
+                <RotateCw className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </TactileButton>
             )}
           </div>
 
@@ -278,6 +310,6 @@ export function AudioPlayer({ notes, audioPath, lessonTitle }: AudioPlayerProps)
           )}
         </div>
       )}
-    </div>
+    </SpotlightCard>
   );
 }

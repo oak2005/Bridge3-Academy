@@ -2,9 +2,28 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  ClipboardCheck,
+  Compass,
+  GraduationCap,
+  Trophy,
+  Users,
+  Wrench,
+} from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useProfile } from "@/lib/auth/useProfile";
 import { GuidedTour } from "@/components/tour/GuidedTour";
+import {
+  Reveal,
+  smoothSpring,
+  SpotlightCard,
+  TactileButton,
+  TactileLink,
+} from "@/components/motion/MotionPrimitives";
 
 interface LessonInfo {
   id: string;
@@ -81,7 +100,9 @@ export default function DashboardPage() {
             "lesson_id",
             allLessons.map((l) => l.id)
           );
-        const completedIds = new Set((progressRows || []).map((p) => p.lesson_id));
+        const completedIds = new Set(
+          (progressRows || []).map((p) => p.lesson_id)
+        );
 
         setProgress({
           track_title: track.title,
@@ -89,7 +110,6 @@ export default function DashboardPage() {
           completed_lessons: completedIds.size,
         });
 
-        // "Today's lesson" = first incomplete lesson in course order
         const modulesById = new Map(modules.map((m) => [m.id, m.title]));
         const next = allLessons.find((l) => !completedIds.has(l.id));
 
@@ -119,13 +139,13 @@ export default function DashboardPage() {
   if (authLoading || loading) {
     return (
       <div className="mx-auto max-w-content px-6 py-10">
-        <div className="h-8 w-48 animate-pulse rounded bg-paper-raised" />
-        <div className="mt-2 h-4 w-72 animate-pulse rounded bg-paper-raised" />
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-paper-raised" />
+        <div className="mt-2 h-4 w-72 animate-pulse rounded-xl bg-paper-raised" />
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
-          <div className="h-44 rounded-xl border border-border bg-paper-raised animate-pulse" />
-          <div className="h-44 rounded-xl border border-border bg-paper-raised animate-pulse" />
-          <div className="h-44 rounded-xl border border-border bg-paper-raised animate-pulse" />
-          <div className="h-44 rounded-xl border border-border bg-paper-raised animate-pulse" />
+          <div className="h-44 rounded-2xl border hairline-border bg-paper-raised animate-pulse" />
+          <div className="h-44 rounded-2xl border hairline-border bg-paper-raised animate-pulse" />
+          <div className="h-44 rounded-2xl border hairline-border bg-paper-raised animate-pulse" />
+          <div className="h-44 rounded-2xl border hairline-border bg-paper-raised animate-pulse" />
         </div>
       </div>
     );
@@ -141,248 +161,298 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-content px-6 py-10">
       {/* Welcome Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl text-ink">
-            Welcome back, {firstName} 👋
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-ink-muted">
-            Track your coursework, submit workshop assignments, and advance your Web3 competencies.
-          </p>
-        </div>
+      <Reveal immediate>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <span className="micro-label text-accent">
+              Learning Headquarters
+            </span>
+            <h1 className="mt-1 font-display text-2xl font-semibold text-ink sm:text-3xl">
+              Welcome back, {firstName}
+            </h1>
+            <p className="mt-1 text-xs text-ink-muted sm:text-sm">
+              Track your coursework, submit workshop assignments, and advance
+              your Web3 competencies.
+            </p>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setTourForcedOpen(true)}
-            className="rounded-lg border border-accent/40 bg-accent/10 px-3.5 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent/20"
-          >
-            💡 Take Tour
-          </button>
-          <Link
-            href="/docs"
-            className="rounded-lg border border-border bg-paper-raised px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-accent"
-          >
-            📖 Docs
-          </Link>
-          <Link
-            href="/dashboard/community"
-            className="rounded-lg border border-border bg-paper-raised px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-accent"
-          >
-            💬 Community
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <TactileButton
+              type="button"
+              variant="secondary"
+              onClick={() => setTourForcedOpen(true)}
+              className="px-3.5 py-2 text-xs"
+            >
+              <Compass className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} />
+              <span>Take Tour</span>
+            </TactileButton>
+            <TactileLink
+              href="/docs"
+              variant="secondary"
+              className="px-3.5 py-2 text-xs"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} />
+              <span>Docs</span>
+            </TactileLink>
+            <TactileLink
+              href="/dashboard/community"
+              variant="secondary"
+              className="px-3.5 py-2 text-xs"
+            >
+              <Users className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} />
+              <span>Community</span>
+            </TactileLink>
+          </div>
         </div>
-      </div>
+      </Reveal>
 
-      {/* Hero Action: Resume Learning */}
-      <div
-        data-tour="today-lesson"
-        className="mt-8 rounded-2xl border border-accent/40 bg-gradient-to-br from-paper-raised to-paper p-6 sm:p-8 shadow-sm"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="flex h-2.5 w-2.5 rounded-full bg-accent animate-pulse" />
-              <span className="text-[11px] font-bold uppercase tracking-wider text-accent">
-                {allCaughtUp ? "Track Completed" : "Resume Coursework"}
+      {/* Asymmetric 2+1 Hero Row: Resume Lesson + Track Progress */}
+      <div className="mt-8 grid gap-6 lg:grid-cols-[1.45fr_0.95fr]">
+        <SpotlightCard data-tour="today-lesson" className="p-6 sm:p-8">
+          <div className="flex h-full flex-col justify-between gap-6">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="flex h-2 w-2 rounded-full bg-accent animate-pulse" />
+                <span className="micro-label text-accent">
+                  {allCaughtUp ? "Track Completed" : "Resume Coursework"}
+                </span>
+              </div>
+
+              {nextLesson ? (
+                <>
+                  <h2 className="mt-3 font-display text-2xl font-semibold text-ink sm:text-3xl">
+                    {nextLesson.title}
+                  </h2>
+                  <p className="mt-2 text-xs text-ink-muted sm:text-sm">
+                    Part of{" "}
+                    <strong className="text-ink">
+                      {nextLesson.module_title}
+                    </strong>{" "}
+                    · Est. {nextLesson.duration_minutes ?? "10"} min reading
+                  </p>
+                </>
+              ) : allCaughtUp ? (
+                <>
+                  <h2 className="mt-3 font-display text-2xl font-semibold text-ink sm:text-3xl">
+                    You are all caught up in this track
+                  </h2>
+                  <p className="mt-2 text-xs text-ink-muted sm:text-sm">
+                    Head over to Certification to verify your requirements and
+                    claim your official certificate.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2 className="mt-3 font-display text-2xl font-semibold text-ink sm:text-3xl">
+                    Explore Your Learning Path
+                  </h2>
+                  <p className="mt-2 text-xs text-ink-muted sm:text-sm">
+                    Choose a track and begin your journey from blockchain
+                    foundations to verified proof of work.
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              {nextLesson ? (
+                <TactileLink
+                  href={`/dashboard/classroom/${nextLesson.id}`}
+                  className="px-6 py-3 text-xs"
+                >
+                  <span>Continue Lesson</span>
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </TactileLink>
+              ) : allCaughtUp ? (
+                <TactileLink
+                  href="/dashboard/certification"
+                  className="px-6 py-3 text-xs"
+                >
+                  <GraduationCap className="h-4 w-4" strokeWidth={1.5} />
+                  <span>Claim Certificate</span>
+                </TactileLink>
+              ) : (
+                <TactileLink
+                  href="/dashboard/my-courses"
+                  className="px-6 py-3 text-xs"
+                >
+                  <span>Browse Courses</span>
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </TactileLink>
+              )}
+            </div>
+          </div>
+        </SpotlightCard>
+
+        {/* Track Progress Telemetry */}
+        <SpotlightCard className="flex flex-col justify-between p-6">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-lg font-semibold text-ink">
+                {progress?.track_title || "General Track"}
+              </h2>
+              <span className="rounded-full border border-accent/30 bg-accent-tint px-3 py-0.5 font-mono text-xs font-bold text-accent">
+                {percent}%
               </span>
             </div>
 
-            {nextLesson ? (
-              <>
-                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink">
-                  {nextLesson.title}
-                </h2>
-                <p className="text-xs sm:text-sm text-ink-muted">
-                  Part of <strong>{nextLesson.module_title}</strong> · Est. {nextLesson.duration_minutes ?? "10"} min reading
-                </p>
-              </>
-            ) : allCaughtUp ? (
-              <>
-                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink">
-                  🎉 You are all caught up in this track!
-                </h2>
-                <p className="text-xs sm:text-sm text-ink-muted">
-                  Head over to the Certification portal to verify your requirements and claim your certificate.
-                </p>
-              </>
-            ) : (
-              <>
-                <h2 className="font-display text-xl sm:text-2xl font-bold text-ink">
-                  Explore Your Learning Path
-                </h2>
-                <p className="text-xs sm:text-sm text-ink-muted">
-                  Choose a track and begin your journey from Bitcoin fundamentals to production smart contracts.
-                </p>
-              </>
-            )}
+            <div className="mt-5 h-2.5 w-full overflow-hidden rounded-full border hairline-border bg-paper">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${percent}%` }}
+                transition={smoothSpring}
+                className="h-full rounded-full bg-accent"
+              />
+            </div>
+
+            <p className="mt-3 text-xs text-ink-muted">
+              {progress?.completed_lessons ?? 0} of{" "}
+              {progress?.total_lessons ?? 0} lessons completed
+            </p>
           </div>
 
-          <div className="shrink-0">
-            {nextLesson ? (
-              <Link
-                href={`/dashboard/classroom/${nextLesson.id}`}
-                className="inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-xs font-bold text-accent-contrast shadow-sm transition-transform hover:scale-[1.02] hover:bg-accent-hover active:scale-[0.98]"
-              >
-                <span>Continue Lesson</span>
-                <span>→</span>
-              </Link>
-            ) : allCaughtUp ? (
-              <Link
-                href="/dashboard/certification"
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-xs font-bold text-white shadow-sm transition-transform hover:scale-[1.02] hover:bg-emerald-500 active:scale-[0.98]"
-              >
-                <span>Claim Certificate 🎓</span>
-              </Link>
-            ) : (
-              <Link
-                href="/dashboard/my-courses"
-                className="inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-xs font-bold text-accent-contrast shadow-sm transition-transform hover:scale-[1.02] hover:bg-accent-hover active:scale-[0.98]"
-              >
-                <span>Browse Courses →</span>
-              </Link>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Grid: Progress, Quick Launch, Deadlines, Leaderboard */}
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        {/* Track Progress Card */}
-        <div className="rounded-xl border border-border bg-paper-raised p-6 shadow-sm">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-base font-semibold text-ink">
-              {progress?.track_title || "General Track"}
-            </h2>
-            <span className="rounded-full bg-accent-tint px-2.5 py-0.5 text-xs font-bold text-accent">
-              {percent}% Done
-            </span>
-          </div>
-
-          <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-border/60">
-            <div
-              className="h-full bg-accent transition-all duration-500"
-              style={{ width: `${percent}%` }}
-            />
-          </div>
-
-          <div className="mt-4 flex items-center justify-between text-xs text-ink-muted">
-            <span>
-              {progress?.completed_lessons ?? 0} of {progress?.total_lessons ?? 0} lessons completed
+          <div className="mt-6 border-t hairline-border pt-4 flex items-center justify-between">
+            <span className="micro-label text-[10px] text-ink-muted">
+              Syllabus
             </span>
             <Link
               href="/dashboard/my-courses"
-              className="font-semibold text-accent hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
             >
-              View Full Syllabus →
+              <span>View Full Syllabus</span>
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
             </Link>
           </div>
-        </div>
+        </SpotlightCard>
+      </div>
 
-        {/* Quick Launchpad Shortcuts */}
-        <div className="rounded-xl border border-border bg-paper-raised p-6 shadow-sm">
-          <h2 className="font-display text-base font-semibold text-ink">
+      {/* Secondary Row: Launchpad, Milestones, Leaderboard */}
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        {/* Quick Launchpad */}
+        <SpotlightCard interactive={false} className="p-6">
+          <h2 className="font-display text-lg font-semibold text-ink">
             Quick Launchpad
           </h2>
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <Link
-              href="/dashboard/workshops"
-              className="flex items-center gap-2.5 rounded-lg border border-border bg-paper p-3 text-xs font-semibold text-ink transition-colors hover:border-accent hover:bg-paper-hover"
-            >
-              <span className="text-base">🛠️</span>
-              <span>Workshops</span>
-            </Link>
-            <Link
-              href="/dashboard/assessments"
-              className="flex items-center gap-2.5 rounded-lg border border-border bg-paper p-3 text-xs font-semibold text-ink transition-colors hover:border-accent hover:bg-paper-hover"
-            >
-              <span className="text-base">📝</span>
-              <span>Quizzes</span>
-            </Link>
-            <Link
-              href="/dashboard/portfolio"
-              className="flex items-center gap-2.5 rounded-lg border border-border bg-paper p-3 text-xs font-semibold text-ink transition-colors hover:border-accent hover:bg-paper-hover"
-            >
-              <span className="text-base">🏅</span>
-              <span>Portfolio</span>
-            </Link>
-            <Link
-              href="/dashboard/certification"
-              className="flex items-center gap-2.5 rounded-lg border border-border bg-paper p-3 text-xs font-semibold text-ink transition-colors hover:border-accent hover:bg-paper-hover"
-            >
-              <span className="text-base">🎓</span>
-              <span>Certificates</span>
-            </Link>
+            {[
+              {
+                label: "Workshops",
+                href: "/dashboard/workshops",
+                icon: Wrench,
+              },
+              {
+                label: "Quizzes",
+                href: "/dashboard/assessments",
+                icon: ClipboardCheck,
+              },
+              {
+                label: "Portfolio",
+                href: "/dashboard/portfolio",
+                icon: Award,
+              },
+              {
+                label: "Certificates",
+                href: "/dashboard/certification",
+                icon: GraduationCap,
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="group flex items-center gap-2.5 rounded-xl border hairline-border bg-paper p-3 text-xs font-semibold text-ink transition-colors hover:border-accent/50 hover:bg-paper-hover"
+                >
+                  <Icon
+                    className="h-4 w-4 text-accent shrink-0"
+                    strokeWidth={1.5}
+                  />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
           </div>
-        </div>
+        </SpotlightCard>
 
-        {/* Community Updates & Deadlines */}
-        <div className="rounded-xl border border-border bg-paper-raised p-6 shadow-sm">
+        {/* Module Milestones */}
+        <SpotlightCard interactive={false} className="p-6">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-base font-semibold text-ink">
-              Upcoming Deadlines
+            <h2 className="font-display text-lg font-semibold text-ink">
+              Module Milestones
             </h2>
-            <span className="text-[11px] text-ink-muted">Module Milestones</span>
+            <span className="micro-label text-[10px] text-ink-muted">
+              Self-Paced
+            </span>
           </div>
 
           <ul className="mt-4 space-y-3">
-            <li className="flex items-center justify-between rounded-lg border border-border/70 bg-paper p-3 text-xs">
+            <li className="flex items-center justify-between rounded-xl border hairline-border bg-paper p-3 text-xs">
               <div>
-                <p className="font-medium text-ink">General Track Module 1 Quiz</p>
-                <p className="text-[11px] text-ink-muted">Bitcoin consensus &amp; cryptography</p>
+                <p className="font-semibold text-ink">
+                  General Track Level 1 Quiz
+                </p>
+                <p className="mt-0.5 text-[11px] text-ink-muted">
+                  3 questions · 70% threshold
+                </p>
               </div>
-              <span className="shrink-0 font-semibold text-amber-600 dark:text-amber-400">
-                Self-paced
+              <span className="shrink-0 font-mono text-[11px] font-semibold text-amber-400">
+                +25 XP
               </span>
             </li>
-            <li className="flex items-center justify-between rounded-lg border border-border/70 bg-paper p-3 text-xs">
+            <li className="flex items-center justify-between rounded-xl border hairline-border bg-paper p-3 text-xs">
               <div>
-                <p className="font-medium text-ink">Workshop Project 1</p>
-                <p className="text-[11px] text-ink-muted">Wallet setup &amp; public key derivation</p>
+                <p className="font-semibold text-ink">
+                  Set Up Your Wallet Assignment
+                </p>
+                <p className="mt-0.5 text-[11px] text-ink-muted">
+                  Mentor-reviewed deliverable
+                </p>
               </div>
-              <span className="shrink-0 font-semibold text-emerald-600 dark:text-emerald-400">
-                Open for submission
+              <span className="shrink-0 font-mono text-[11px] font-semibold text-accent">
+                +40 XP
               </span>
             </li>
           </ul>
-        </div>
+        </SpotlightCard>
 
         {/* Top Scholars Leaderboard */}
-        <div className="rounded-xl border border-border bg-paper-raised p-6 shadow-sm">
+        <SpotlightCard interactive={false} className="p-6">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-base font-semibold text-ink">
-              Academy Leaderboard
-            </h2>
+            <div className="flex items-center gap-2">
+              <Trophy className="h-4 w-4 text-accent" strokeWidth={1.5} />
+              <h2 className="font-display text-lg font-semibold text-ink">
+                Leaderboard
+              </h2>
+            </div>
             <Link
               href="/dashboard/portfolio"
               className="text-xs font-semibold text-accent hover:underline"
             >
-              My XP &amp; Badges →
+              My XP →
             </Link>
           </div>
 
           {leaderboard.length === 0 ? (
-            <div className="mt-4 rounded-lg border border-dashed border-border p-6 text-center text-xs text-ink-muted">
-              Loading rankings… Complete lessons to earn your first XP!
+            <div className="mt-4 rounded-xl border border-dashed hairline-border p-6 text-center text-xs text-ink-muted">
+              Complete lessons to earn your first XP and appear on the board.
             </div>
           ) : (
             <ul className="mt-4 space-y-2">
               {leaderboard.slice(0, 4).map((student, idx) => (
                 <li
                   key={student.id}
-                  className="flex items-center justify-between rounded-lg border border-border/60 bg-paper px-3 py-2 text-xs"
+                  className="flex items-center justify-between rounded-xl border hairline-border bg-paper px-3 py-2 text-xs"
                 >
                   <div className="flex items-center gap-2.5">
                     <span
-                      className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
-                        idx === 0
-                          ? "bg-amber-100 text-amber-800"
-                          : idx === 1
-                          ? "bg-slate-200 text-slate-700"
+                      className={`flex h-5 w-5 items-center justify-center rounded-md font-mono text-[10px] font-bold ${idx === 0
+                        ? "bg-amber-400/20 text-amber-400"
+                        : idx === 1
+                          ? "bg-slate-300/20 text-slate-300"
                           : idx === 2
-                          ? "bg-amber-700/20 text-amber-900"
-                          : "bg-paper-raised text-ink-muted"
-                      }`}
+                            ? "bg-amber-700/20 text-amber-500"
+                            : "bg-paper-raised text-ink-muted"
+                        }`}
                     >
                       {idx + 1}
                     </span>
@@ -395,13 +465,16 @@ export default function DashboardPage() {
               ))}
             </ul>
           )}
-        </div>
+        </SpotlightCard>
       </div>
 
       <GuidedTour
         forceOpen={tourForcedOpen}
         onClose={() => setTourForcedOpen(false)}
-        userCompletedTour={!!(profile as any)?.tour_completed_at}
+        userCompletedTour={
+          !!(profile as { tour_completed_at?: string | null } | null)
+            ?.tour_completed_at
+        }
       />
     </div>
   );

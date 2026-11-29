@@ -2,21 +2,23 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowRight, ClipboardCheck, Layers } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useProfile } from "@/lib/auth/useProfile";
+import { Reveal, SpotlightCard } from "@/components/motion/MotionPrimitives";
 
 interface QuizRow {
   moduleId: string;
   moduleTitle: string;
   trackTitle: string;
   quizTitle: string;
-  bestPassed: boolean | null; // null = not attempted
+  bestPassed: boolean | null;
 }
 
 interface CapstoneRow {
   trackId: string;
   trackTitle: string;
-  status: string | null; // null = not submitted
+  status: string | null;
 }
 
 export default function AssessmentsPage() {
@@ -52,7 +54,8 @@ export default function AssessmentsPage() {
       const passedByQuiz = new Map<string, boolean>();
       for (const a of attempts || []) {
         if (a.passed) passedByQuiz.set(a.quiz_id, true);
-        else if (!passedByQuiz.has(a.quiz_id)) passedByQuiz.set(a.quiz_id, false);
+        else if (!passedByQuiz.has(a.quiz_id))
+          passedByQuiz.set(a.quiz_id, false);
       }
 
       const assembledQuizzes: QuizRow[] = (quizRows || []).map((q) => {
@@ -75,7 +78,8 @@ export default function AssessmentsPage() {
 
       const statusByTrack = new Map<string, string>();
       for (const c of capstoneSubs || []) {
-        if (!statusByTrack.has(c.track_id)) statusByTrack.set(c.track_id, c.status);
+        if (!statusByTrack.has(c.track_id))
+          statusByTrack.set(c.track_id, c.status);
       }
 
       const assembledCapstones: CapstoneRow[] = (trackRows || [])
@@ -93,67 +97,118 @@ export default function AssessmentsPage() {
   }, [session]);
 
   if (loading) {
-    return <p className="px-6 py-12 text-ink-muted">Loading assessments…</p>;
+    return (
+      <div className="mx-auto max-w-content px-6 py-10 space-y-4">
+        <div className="h-8 w-44 animate-pulse rounded-xl bg-paper-raised" />
+        <div className="h-32 w-full animate-pulse rounded-2xl border hairline-border bg-paper-raised" />
+      </div>
+    );
   }
 
   return (
     <div className="mx-auto max-w-content px-6 py-10">
-      <h1 className="font-display text-2xl text-ink">Assessments</h1>
+      <Reveal immediate>
+        <span className="micro-label text-accent">Mastery Checks</span>
+        <h1 className="mt-1 font-display text-2xl font-semibold text-ink sm:text-3xl">
+          Assessments
+        </h1>
+      </Reveal>
 
-      <h2 className="mt-8 font-display text-xl text-ink">Quizzes</h2>
-      {quizzes.length === 0 ? (
-        <p className="mt-3 text-sm text-ink-muted">No quizzes published yet.</p>
-      ) : (
-        <ul className="mt-4 flex flex-col divide-y divide-border border-y border-border">
-          {quizzes.map((q) => (
-            <li key={q.moduleId}>
+      <div className="mt-8">
+        <div className="flex items-center gap-2">
+          <ClipboardCheck className="h-4 w-4 text-accent" strokeWidth={1.5} />
+          <h2 className="font-display text-xl font-semibold text-ink">
+            Quizzes
+          </h2>
+        </div>
+
+        {quizzes.length === 0 ? (
+          <p className="mt-3 text-sm text-ink-muted">
+            No quizzes published yet.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {quizzes.map((q) => (
               <Link
+                key={q.moduleId}
                 href={`/dashboard/assessments/quiz/${q.moduleId}`}
-                className="flex items-center justify-between py-4 hover:bg-paper-raised"
+                className="block"
               >
-                <div>
-                  <p className="text-sm font-medium text-ink">{q.quizTitle}</p>
-                  <p className="text-xs text-ink-muted">
-                    {q.trackTitle} · {q.moduleTitle}
-                  </p>
-                </div>
-                <span
-                  className={`rounded-full border px-3 py-1 text-xs font-medium ${
-                    q.bestPassed === true
-                      ? "border-accent text-accent-hover"
-                      : q.bestPassed === false
-                      ? "border-red-200 text-red-700"
-                      : "border-border text-ink-muted"
-                  }`}
-                >
-                  {q.bestPassed === true ? "Passed" : q.bestPassed === false ? "Not passed yet" : "Not attempted"}
-                </span>
+                <SpotlightCard className="flex flex-wrap items-center justify-between gap-4 p-5">
+                  <div>
+                    <p className="font-display text-base font-semibold text-ink group-hover:text-accent transition-colors">
+                      {q.quizTitle}
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink-muted">
+                      {q.trackTitle} · {q.moduleTitle}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${
+                        q.bestPassed === true
+                          ? "border-accent/40 bg-accent-tint text-accent"
+                          : q.bestPassed === false
+                          ? "border-red-500/40 bg-red-500/10 text-red-400"
+                          : "hairline-border bg-paper text-ink-muted"
+                      }`}
+                    >
+                      {q.bestPassed === true
+                        ? "Passed"
+                        : q.bestPassed === false
+                        ? "Not passed yet"
+                        : "Not attempted"}
+                    </span>
+                    <ArrowRight
+                      className="h-4 w-4 text-ink-muted group-hover:text-accent transition-colors"
+                      strokeWidth={1.5}
+                    />
+                  </div>
+                </SpotlightCard>
               </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
 
-      <h2 className="mt-10 font-display text-xl text-ink">Capstone Projects</h2>
-      {capstones.length === 0 ? (
-        <p className="mt-3 text-sm text-ink-muted">No capstone required yet.</p>
-      ) : (
-        <ul className="mt-4 flex flex-col divide-y divide-border border-y border-border">
-          {capstones.map((c) => (
-            <li key={c.trackId}>
+      <div className="mt-12">
+        <div className="flex items-center gap-2">
+          <Layers className="h-4 w-4 text-accent" strokeWidth={1.5} />
+          <h2 className="font-display text-xl font-semibold text-ink">
+            Capstone Projects
+          </h2>
+        </div>
+        {capstones.length === 0 ? (
+          <p className="mt-3 text-sm text-ink-muted">
+            No capstone required yet.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {capstones.map((c) => (
               <Link
+                key={c.trackId}
                 href={`/dashboard/assessments/capstone/${c.trackId}`}
-                className="flex items-center justify-between py-4 hover:bg-paper-raised"
+                className="block"
               >
-                <p className="text-sm font-medium text-ink">{c.trackTitle} — Capstone</p>
-                <span className="rounded-full border border-border px-3 py-1 text-xs text-ink-soft">
-                  {c.status ? c.status.replace("_", " ") : "Not submitted"}
-                </span>
+                <SpotlightCard className="flex flex-wrap items-center justify-between gap-4 p-5">
+                  <p className="font-display text-base font-semibold text-ink group-hover:text-accent transition-colors">
+                    {c.trackTitle} — Capstone
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <span className="rounded-full border hairline-border bg-paper px-3 py-1 text-[11px] font-medium capitalize text-ink-soft">
+                      {c.status ? c.status.replace("_", " ") : "Not submitted"}
+                    </span>
+                    <ArrowRight
+                      className="h-4 w-4 text-ink-muted group-hover:text-accent transition-colors"
+                      strokeWidth={1.5}
+                    />
+                  </div>
+                </SpotlightCard>
               </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

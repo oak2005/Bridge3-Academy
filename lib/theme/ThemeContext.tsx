@@ -14,13 +14,13 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("system");
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("light");
+  // Default to obsidian dark mode (#0B0D11) unless the visitor picks light or system
+  const [theme, setThemeState] = useState<Theme>("dark");
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("dark");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // Read saved theme from localStorage if available
-    const savedTheme = (localStorage.getItem("b3_theme") as Theme) || "system";
+    const savedTheme = (localStorage.getItem("b3_theme") as Theme) || "dark";
     setThemeState(savedTheme);
     setMounted(true);
   }, []);

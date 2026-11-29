@@ -1,6 +1,17 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowRight,
+  Gift,
+  GraduationCap,
+  Megaphone,
+  PlayCircle,
+  TrendingUp,
+  X,
+} from "lucide-react";
+import { snappySpring, TactileButton } from "@/components/motion/MotionPrimitives";
 
 export interface WaitlistTourStep {
   id: string;
@@ -8,55 +19,71 @@ export interface WaitlistTourStep {
   title: string;
   description: string;
   badge?: string;
-  icon?: string;
+  iconKey: "welcome" | "channels" | "progress" | "referrals" | "video";
 }
 
 export const WAITLIST_TOUR_STEPS: WaitlistTourStep[] = [
   {
     id: "welcome",
-    title: "Welcome to Early Scholar Verification! 🎓",
+    title: "Welcome to Early Scholar Verification",
     description:
-      "You've secured your place on the Bridge3 Academy waitlist. Completing the tasks on this dashboard earns priority onboarding, scholarship consideration, and direct placement into our upcoming cohorts.",
+      "You've secured your place on the Bridge3 Academy waitlist. Completing the tasks on this dashboard earns priority onboarding, scholarship consideration, and cohort placement.",
     badge: "1 of 5 • Welcome",
-    icon: "🚀",
+    iconKey: "welcome",
   },
   {
     id: "official-channels",
     targetSelector: '[data-tour="official-channel-task"]',
-    title: "Follow Official Accounts 📢",
+    title: "Follow Official Accounts",
     description:
-      "Follow our official X (Twitter) and Telegram community. Stay up to date on cohort launch dates, live AMAs, and Web3 resources. Enter your handle or link and submit for verification credit!",
+      "Follow our official X (Twitter) and Telegram community to stay up to date on cohort launch dates, live AMAs, and Web3 resources.",
     badge: "2 of 5 • Official Channels",
-    icon: "📱",
+    iconKey: "channels",
   },
   {
     id: "progress",
     targetSelector: '[data-tour="waitlist-progress"]',
-    title: "Live Verification Score 📈",
+    title: "Live Verification Score",
     description:
-      "Watch this bar climb to 100%! Every verified task boosts your admission score, guaranteeing priority access as soon as student registration officially opens.",
+      "Watch this bar climb to 100%! Every verified task boosts your admission score, guaranteeing priority access as soon as registration officially opens.",
     badge: "3 of 5 • Priority Score",
-    icon: "⭐",
+    iconKey: "progress",
   },
   {
     id: "email-and-referrals",
     targetSelector: '[data-tour="waitlist-referral"]',
-    title: "Invite Friends & Earn Bonus XP 🤝",
+    title: "Invite Friends & Earn Bonus XP",
     description:
-      "Copy your unique invite link and share it with fellow Web3 learners. Earn bonus XP for each friend who signs up and climb to the top of the Scholar Leaderboard!",
+      "Copy your unique invite link and share it with fellow Web3 learners. Earn 10 XP for each verified friend and climb the Scholar Leaderboard.",
     badge: "4 of 5 • Invite & Earn",
-    icon: "🎁",
+    iconKey: "referrals",
   },
   {
     id: "video-tutorial",
     targetSelector: '[data-tour="waitlist-video-btn"]',
-    title: "Step-by-Step Video Walkthrough 🎬",
+    title: "Step-by-Step Video Walkthrough",
     description:
-      "Prefer visual guidance? You can click 'Watch Step-by-Step Video Tutorial' or relaunch this Interactive Walkthrough at any time.",
+      "Prefer visual guidance? Open the Step-by-Step Video Tutorial or relaunch this Interactive Walkthrough anytime.",
     badge: "5 of 5 • Visual Help",
-    icon: "💡",
+    iconKey: "video",
   },
 ];
+
+function stepIcon(key: WaitlistTourStep["iconKey"]) {
+  const cls = "h-4 w-4 text-accent";
+  switch (key) {
+    case "welcome":
+      return <GraduationCap className={cls} strokeWidth={1.5} />;
+    case "channels":
+      return <Megaphone className={cls} strokeWidth={1.5} />;
+    case "progress":
+      return <TrendingUp className={cls} strokeWidth={1.5} />;
+    case "referrals":
+      return <Gift className={cls} strokeWidth={1.5} />;
+    default:
+      return <PlayCircle className={cls} strokeWidth={1.5} />;
+  }
+}
 
 interface WaitlistTourProps {
   forceOpen?: boolean;
@@ -84,7 +111,6 @@ export function WaitlistTour({ forceOpen = false, onClose }: WaitlistTourProps) 
     }
   }, [forceOpen]);
 
-  // Keep target rect updated on step changes, scroll, or resize
   useEffect(() => {
     if (!isOpen) return;
 
@@ -160,7 +186,6 @@ export function WaitlistTour({ forceOpen = false, onClose }: WaitlistTourProps) 
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, completeTour, handleNext, handlePrev]);
 
-  // Compute smart position for tour card so it never obscures the spotlighted element
   const cardStyle = useMemo<React.CSSProperties>(() => {
     if (!targetRect || typeof window === "undefined") {
       return {
@@ -196,13 +221,14 @@ export function WaitlistTour({ forceOpen = false, onClose }: WaitlistTourProps) 
       };
     }
 
-    // Desktop
     const targetCenterX = targetRect.left + targetRect.width / 2;
     const cardWidth = 480;
-    const clampedLeft = Math.max(cardWidth / 2 + 20, Math.min(window.innerWidth - cardWidth / 2 - 20, targetCenterX));
+    const clampedLeft = Math.max(
+      cardWidth / 2 + 20,
+      Math.min(window.innerWidth - cardWidth / 2 - 20, targetCenterX)
+    );
 
     if (spaceBelow >= 260 || spaceBelow >= spaceAbove) {
-      // Place below
       const topPos = Math.min(window.innerHeight - 280, targetRect.bottom + 16);
       return {
         position: "fixed",
@@ -213,7 +239,6 @@ export function WaitlistTour({ forceOpen = false, onClose }: WaitlistTourProps) 
         maxWidth: "calc(100vw - 32px)",
       };
     } else {
-      // Place above
       const bottomPos = window.innerHeight - targetRect.top + 16;
       return {
         position: "fixed",
@@ -226,129 +251,148 @@ export function WaitlistTour({ forceOpen = false, onClose }: WaitlistTourProps) 
     }
   }, [targetRect]);
 
-  if (!isOpen) return null;
-
   const currentStep = WAITLIST_TOUR_STEPS[currentIndex];
   const isFirst = currentIndex === 0;
   const isLast = currentIndex === WAITLIST_TOUR_STEPS.length - 1;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
-      {/* Target spotlight with crystal clear cutout */}
-      {targetRect ? (
-        <>
-          {/* SVG Cutout Mask: rest of page is dark, element is 100% CLEAR and UNTOUCHED */}
-          <svg className="fixed inset-0 h-full w-full pointer-events-auto" onClick={completeTour}>
-            <defs>
-              <mask id="waitlist-spotlight-mask">
-                <rect x="0" y="0" width="100%" height="100%" fill="white" />
-                <rect
-                  x={Math.max(0, targetRect.left - 8)}
-                  y={Math.max(0, targetRect.top - 8)}
-                  width={targetRect.width + 16}
-                  height={targetRect.height + 16}
-                  rx="14"
-                  ry="14"
-                  fill="black"
-                />
-              </mask>
-            </defs>
-            <rect
-              x="0"
-              y="0"
-              width="100%"
-              height="100%"
-              fill="rgba(0, 0, 0, 0.72)"
-              mask="url(#waitlist-spotlight-mask)"
-            />
-          </svg>
-
-          {/* Glowing Animated Spotlight Frame */}
-          <div
-            className="fixed pointer-events-none z-40 rounded-2xl border-2 border-accent shadow-[0_0_35px_rgba(238,107,31,0.65)] transition-all duration-300"
-            style={{
-              top: Math.max(0, targetRect.top - 8),
-              left: Math.max(0, targetRect.left - 8),
-              width: targetRect.width + 16,
-              height: targetRect.height + 16,
-            }}
-          />
-        </>
-      ) : (
-        <div
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
-          onClick={completeTour}
-        />
-      )}
-
-      {/* Floating Tour Modal Card */}
-      <div
-        style={cardStyle}
-        className="z-50 rounded-2xl border border-border bg-paper-raised p-6 shadow-2xl transition-all duration-300 pointer-events-auto"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-border">
-          <div className="flex items-center gap-2">
-            <span className="text-xl">{currentStep.icon || "🧭"}</span>
-            <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-accent border border-accent/20">
-              {currentStep.badge || `Step ${currentIndex + 1} of ${WAITLIST_TOUR_STEPS.length}`}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={completeTour}
-            className="text-xs text-ink-muted hover:text-ink transition-colors"
-          >
-            ✕ Skip Walkthrough
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="mt-4">
-          <h3 className="font-display text-lg font-bold text-ink">{currentStep.title}</h3>
-          <p className="mt-2 text-xs sm:text-sm leading-relaxed text-ink-soft">
-            {currentStep.description}
-          </p>
-        </div>
-
-        {/* Footer Navigation */}
-        <div className="mt-6 flex items-center justify-between border-t border-border pt-4">
-          {/* Progress dots */}
-          <div className="flex items-center gap-1.5">
-            {WAITLIST_TOUR_STEPS.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setCurrentIndex(i)}
-                className={`h-2 rounded-full transition-all ${
-                  currentIndex === i ? "w-6 bg-accent" : "w-2 bg-border hover:bg-ink-muted"
-                }`}
-                title={`Step ${i + 1}`}
-              />
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2">
-            {!isFirst && (
-              <button
-                type="button"
-                onClick={handlePrev}
-                className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-soft hover:bg-paper"
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 overflow-hidden">
+          {targetRect ? (
+            <>
+              <svg
+                className="fixed inset-0 h-full w-full pointer-events-auto"
+                onClick={completeTour}
               >
-                Back
+                <defs>
+                  <mask id="waitlist-spotlight-mask">
+                    <rect x="0" y="0" width="100%" height="100%" fill="white" />
+                    <rect
+                      x={Math.max(0, targetRect.left - 8)}
+                      y={Math.max(0, targetRect.top - 8)}
+                      width={targetRect.width + 16}
+                      height={targetRect.height + 16}
+                      rx="16"
+                      ry="16"
+                      fill="black"
+                    />
+                  </mask>
+                </defs>
+                <rect
+                  x="0"
+                  y="0"
+                  width="100%"
+                  height="100%"
+                  fill="rgba(0, 0, 0, 0.72)"
+                  mask="url(#waitlist-spotlight-mask)"
+                />
+              </svg>
+
+              {/* Emerald Spotlight Ring */}
+              <motion.div
+                layout
+                transition={snappySpring}
+                className="fixed pointer-events-none z-40 rounded-2xl border-2 border-accent shadow-[0_0_32px_rgba(34,197,94,0.45)]"
+                style={{
+                  top: Math.max(0, targetRect.top - 8),
+                  left: Math.max(0, targetRect.left - 8),
+                  width: targetRect.width + 16,
+                  height: targetRect.height + 16,
+                }}
+              />
+            </>
+          ) : (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+              onClick={completeTour}
+            />
+          )}
+
+          {/* Floating Tour Card */}
+          <motion.div
+            key={currentStep.id}
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={snappySpring}
+            style={cardStyle}
+            className="z-50 rounded-2xl border hairline-border bg-paper-raised p-6 keylight-edge shadow-2xl pointer-events-auto"
+          >
+            <div className="flex items-center justify-between border-b hairline-border pb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-accent/30 bg-accent-tint">
+                  {stepIcon(currentStep.iconKey)}
+                </span>
+                <span className="rounded-full border border-accent/30 bg-accent-tint px-2.5 py-0.5 micro-label text-[10px] text-accent">
+                  {currentStep.badge ||
+                    `Step ${currentIndex + 1} of ${WAITLIST_TOUR_STEPS.length}`}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={completeTour}
+                className="inline-flex items-center gap-1 text-xs text-ink-muted hover:text-ink transition-colors"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span>Skip</span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={handleNext}
-              className="rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-accent-contrast hover:bg-accent-hover transition-colors shadow-sm"
-            >
-              {isLast ? "Ready to Start! 🚀" : "Next →"}
-            </button>
-          </div>
+            </div>
+
+            <div className="mt-4">
+              <h3 className="font-display text-lg font-semibold text-ink">
+                {currentStep.title}
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-ink-soft sm:text-sm">
+                {currentStep.description}
+              </p>
+            </div>
+
+            <div className="mt-6 flex items-center justify-between border-t hairline-border pt-4">
+              <div className="flex items-center gap-1.5">
+                {WAITLIST_TOUR_STEPS.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setCurrentIndex(i)}
+                    className={`h-2 rounded-full transition-all ${
+                      currentIndex === i
+                        ? "w-6 bg-accent"
+                        : "w-2 bg-border hover:bg-ink-muted"
+                    }`}
+                    title={`Step ${i + 1}`}
+                  />
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {!isFirst && (
+                  <TactileButton
+                    type="button"
+                    variant="secondary"
+                    onClick={handlePrev}
+                    className="px-3 py-1.5 text-xs"
+                  >
+                    Back
+                  </TactileButton>
+                )}
+                <TactileButton
+                  type="button"
+                  onClick={handleNext}
+                  className="px-4 py-1.5 text-xs"
+                >
+                  <span>{isLast ? "Ready to Start" : "Next"}</span>
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </TactileButton>
+              </div>
+            </div>
+          </motion.div>
         </div>
-      </div>
-    </div>
+      )}
+    </AnimatePresence>
   );
 }

@@ -2,19 +2,25 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check, LogOut, Monitor, Moon, Sun } from "lucide-react";
 import { useProfile, Profile } from "@/lib/auth/useProfile";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useTheme } from "@/lib/theme/ThemeContext";
+import {
+  Reveal,
+  SpotlightCard,
+  TactileButton,
+} from "@/components/motion/MotionPrimitives";
 
 export default function SettingsPage() {
   const router = useRouter();
   const { session, profile, loading: profileLoading, refresh } = useProfile();
   const { theme, setTheme } = useTheme();
 
-  // Form states
   const [fullName, setFullName] = useState("");
   const [university, setUniversity] = useState("");
-  const [roleInterest, setRoleInterest] = useState<Profile["role_interest"]>(null);
+  const [roleInterest, setRoleInterest] =
+    useState<Profile["role_interest"]>(null);
   const [track, setTrack] = useState<Profile["track"]>(null);
   const [level, setLevel] = useState<Profile["level"]>(null);
 
@@ -22,7 +28,6 @@ export default function SettingsPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Notification toggles
   const [notifyMentorReviews, setNotifyMentorReviews] = useState(true);
   const [notifyCertificates, setNotifyCertificates] = useState(true);
   const [notifyAnnouncements, setNotifyAnnouncements] = useState(true);
@@ -94,108 +99,132 @@ export default function SettingsPage() {
 
   if (profileLoading) {
     return (
-      <div className="mx-auto max-w-content px-6 py-12">
-        <div className="h-8 w-40 animate-pulse rounded bg-paper-raised" />
-        <div className="mt-4 h-4 w-80 animate-pulse rounded bg-paper-raised" />
-        <div className="mt-8 space-y-6">
-          <div className="h-64 w-full animate-pulse rounded-xl border border-border bg-paper-raised" />
-        </div>
+      <div className="mx-auto max-w-content px-6 py-12 space-y-4">
+        <div className="h-8 w-40 animate-pulse rounded-xl bg-paper-raised" />
+        <div className="h-64 w-full animate-pulse rounded-2xl border hairline-border bg-paper-raised" />
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-content px-6 py-10">
-      {/* Header */}
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl text-ink">Account &amp; Settings</h1>
-        <p className="mt-2 max-w-prose text-sm text-ink-muted leading-relaxed">
-          Manage your student profile details, track preferences, notification alerts, and account access.
+      <Reveal immediate>
+        <span className="micro-label text-accent">Preferences</span>
+        <h1 className="mt-1 font-display text-2xl font-semibold text-ink sm:text-3xl">
+          Account &amp; Settings
+        </h1>
+        <p className="mt-2 max-w-prose text-sm text-ink-muted">
+          Manage your student profile details, track preferences, appearance,
+          and session access.
         </p>
-      </div>
+      </Reveal>
 
-      {/* Success Notification */}
       {successMessage && (
-        <div className="mt-6 rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-          ✓ {successMessage}
+        <div className="mt-6 flex items-center gap-2 rounded-xl border border-accent/40 bg-accent-tint/60 p-4 text-xs font-semibold text-accent">
+          <Check className="h-4 w-4" strokeWidth={1.5} />
+          <span>{successMessage}</span>
         </div>
       )}
 
-      {/* Error Notification */}
       {errorMessage && (
-        <div className="mt-6 rounded-lg border border-red-300 bg-red-50 p-4 text-xs font-semibold text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
-          ✕ {errorMessage}
+        <div className="mt-6 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-xs font-semibold text-red-400">
+          {errorMessage}
         </div>
       )}
 
-      {/* Section 1: Profile Information */}
-      <div className="mt-8 rounded-xl border border-border bg-paper-raised p-6 shadow-sm">
-        <h2 className="font-display text-base font-semibold text-ink">Personal Profile</h2>
+      {/* Personal Profile */}
+      <SpotlightCard interactive={false} className="mt-8 p-6">
+        <h2 className="font-display text-base font-semibold text-ink">
+          Personal Profile
+        </h2>
         <p className="mt-1 text-xs text-ink-muted">
-          Your name appears on your public portfolio, verified certificates, and peer discussion comments.
+          Your name appears on your public portfolio, verified certificates, and
+          peer discussion comments.
         </p>
 
         <form onSubmit={handleSaveProfile} className="mt-6 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-ink">Full Name</label>
+              <label className="block text-xs font-semibold text-ink-soft">
+                Full Name
+              </label>
               <input
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
-                className="mt-1 w-full rounded border border-border bg-paper px-3 py-2 text-xs text-ink focus:outline-none focus:border-accent"
+                className="mt-1.5 w-full rounded-xl border hairline-border bg-paper px-3.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-ink">University / Institute</label>
+              <label className="block text-xs font-semibold text-ink-soft">
+                University / Institute
+              </label>
               <input
                 type="text"
                 value={university}
                 onChange={(e) => setUniversity(e.target.value)}
                 placeholder="e.g. University of Lagos, Makerere, KNUST"
-                className="mt-1 w-full rounded border border-border bg-paper px-3 py-2 text-xs text-ink focus:outline-none focus:border-accent"
+                className="mt-1.5 w-full rounded-xl border hairline-border bg-paper px-3.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3 pt-2">
+          <div className="grid gap-4 pt-2 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-ink">Primary Track</label>
+              <label className="block text-xs font-semibold text-ink-soft">
+                Primary Track
+              </label>
               <select
                 value={track || ""}
-                onChange={(e) => setTrack((e.target.value as Profile["track"]) || null)}
-                className="mt-1 w-full rounded border border-border bg-paper px-3 py-2 text-xs text-ink focus:outline-none focus:border-accent"
+                onChange={(e) =>
+                  setTrack((e.target.value as Profile["track"]) || null)
+                }
+                className="mt-1.5 w-full rounded-xl border hairline-border bg-paper px-3.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
               >
                 <option value="">Select track...</option>
-                <option value="engineering">Developer / Clarity</option>
-                <option value="creative">Creator / Designer</option>
-                <option value="growth">Community &amp; Growth</option>
-                <option value="operations">Operations &amp; Ecosystem</option>
+                <option value="engineering">Engineering</option>
+                <option value="creative">Creative</option>
+                <option value="growth">Growth</option>
+                <option value="operations">Operations</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-ink">Experience Level</label>
+              <label className="block text-xs font-semibold text-ink-soft">
+                Experience Level
+              </label>
               <select
                 value={level || ""}
-                onChange={(e) => setLevel((e.target.value as Profile["level"]) || null)}
-                className="mt-1 w-full rounded border border-border bg-paper px-3 py-2 text-xs text-ink focus:outline-none focus:border-accent"
+                onChange={(e) =>
+                  setLevel((e.target.value as Profile["level"]) || null)
+                }
+                className="mt-1.5 w-full rounded-xl border hairline-border bg-paper px-3.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
               >
                 <option value="">Select level...</option>
                 <option value="beginner">Beginner (New to Web3)</option>
-                <option value="intermediate">Intermediate (Familiar with crypto)</option>
-                <option value="advanced">Advanced (Active builder / developer)</option>
+                <option value="intermediate">
+                  Intermediate (Familiar with crypto)
+                </option>
+                <option value="advanced">
+                  Advanced (Active builder / developer)
+                </option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-ink">Role Interest</label>
+              <label className="block text-xs font-semibold text-ink-soft">
+                Role Interest
+              </label>
               <select
                 value={roleInterest || ""}
-                onChange={(e) => setRoleInterest((e.target.value as Profile["role_interest"]) || null)}
-                className="mt-1 w-full rounded border border-border bg-paper px-3 py-2 text-xs text-ink focus:outline-none focus:border-accent"
+                onChange={(e) =>
+                  setRoleInterest(
+                    (e.target.value as Profile["role_interest"]) || null
+                  )
+                }
+                className="mt-1.5 w-full rounded-xl border hairline-border bg-paper px-3.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
               >
                 <option value="">Select interest...</option>
                 <option value="developer">Developer</option>
@@ -207,199 +236,196 @@ export default function SettingsPage() {
           </div>
 
           <div className="flex justify-end pt-3">
-            <button
+            <TactileButton
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover disabled:opacity-50"
+              className="px-5 py-2 text-xs"
             >
               {saving ? "Saving Changes..." : "Save Profile"}
-            </button>
+            </TactileButton>
           </div>
         </form>
-      </div>
+      </SpotlightCard>
 
-      {/* Section 2: Account Overview */}
-      <div className="mt-8 rounded-xl border border-border bg-paper-raised p-6 shadow-sm">
-        <h2 className="font-display text-base font-semibold text-ink">Account Credentials</h2>
+      {/* Account Credentials */}
+      <SpotlightCard interactive={false} className="mt-6 p-6">
+        <h2 className="font-display text-base font-semibold text-ink">
+          Account Credentials
+        </h2>
         <p className="mt-1 text-xs text-ink-muted">
-          Authenticated with Google OAuth. Your email address is protected and never shared publicly.
+          Authenticated with Google OAuth. Your email address is protected and
+          never shared publicly.
         </p>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-3 text-xs">
-          <div className="rounded-lg border border-border bg-paper p-3">
+        <div className="mt-4 grid gap-3 text-xs sm:grid-cols-3">
+          <div className="rounded-xl border hairline-border bg-paper p-3.5">
             <p className="text-ink-muted">Email</p>
-            <p className="mt-0.5 font-medium text-ink truncate">{session?.user?.email || "Signed In"}</p>
+            <p className="mt-1 truncate font-medium text-ink">
+              {session?.user?.email || "Signed In"}
+            </p>
           </div>
-          <div className="rounded-lg border border-border bg-paper p-3">
+          <div className="rounded-xl border hairline-border bg-paper p-3.5">
             <p className="text-ink-muted">Platform Role</p>
-            <p className="mt-0.5 font-bold uppercase tracking-wider text-accent">
+            <p className="mt-1 font-bold uppercase tracking-wider text-accent">
               {profile?.role || "student"}
             </p>
           </div>
-          <div className="rounded-lg border border-border bg-paper p-3">
+          <div className="rounded-xl border hairline-border bg-paper p-3.5">
             <p className="text-ink-muted">Account Status</p>
-            <p className="mt-0.5 font-semibold text-emerald-600 dark:text-emerald-400">
-              Active Scholar
-            </p>
+            <p className="mt-1 font-semibold text-accent">Active Scholar</p>
           </div>
         </div>
-      </div>
+      </SpotlightCard>
 
-      {/* Section 3: Appearance & Theme */}
-      <div className="mt-8 rounded-xl border border-border bg-paper-raised p-6 shadow-sm">
-        <h2 className="font-display text-base font-semibold text-ink">Appearance &amp; Theme</h2>
+      {/* Appearance & Theme */}
+      <SpotlightCard interactive={false} className="mt-6 p-6">
+        <h2 className="font-display text-base font-semibold text-ink">
+          Appearance &amp; Theme
+        </h2>
         <p className="mt-1 text-xs text-ink-muted">
-          Customize how Bridge3 Academy looks on your device. Choose between light, dark, or system preference.
+          Switch between Warm Chalk light mode, Obsidian dark mode, or system
+          preference.
         </p>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <button
-            type="button"
-            onClick={() => setTheme("light")}
-            className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-all ${
-              theme === "light"
-                ? "border-accent bg-accent-tint/40 shadow-sm"
-                : "border-border bg-paper hover:bg-paper-hover"
-            }`}
-          >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600 text-lg">
-              ☀️
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-ink">Light Mode</p>
-              <p className="text-[11px] text-ink-muted">Cool bone canvas &amp; dark text</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTheme("dark")}
-            className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-all ${
-              theme === "dark"
-                ? "border-accent bg-accent-tint/40 shadow-sm"
-                : "border-border bg-paper hover:bg-paper-hover"
-            }`}
-          >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-950 text-emerald-400 text-lg">
-              🌙
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-ink">Dark Mode</p>
-              <p className="text-[11px] text-ink-muted">Deep obsidian &amp; crisp sage</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTheme("system")}
-            className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-all ${
-              theme === "system"
-                ? "border-accent bg-accent-tint/40 shadow-sm"
-                : "border-border bg-paper hover:bg-paper-hover"
-            }`}
-          >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-paper-raised text-ink text-lg border border-border">
-              💻
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-ink">System Default</p>
-              <p className="text-[11px] text-ink-muted">Matches your OS setting</p>
-            </div>
-          </button>
+          {[
+            {
+              id: "light" as const,
+              title: "Light Mode",
+              desc: "Warm chalk #FBFBFD canvas",
+              icon: Sun,
+            },
+            {
+              id: "dark" as const,
+              title: "Dark Mode",
+              desc: "Obsidian #0B0D11 canvas",
+              icon: Moon,
+            },
+            {
+              id: "system" as const,
+              title: "System Default",
+              desc: "Matches your OS setting",
+              icon: Monitor,
+            },
+          ].map((opt) => {
+            const Icon = opt.icon;
+            const active = theme === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setTheme(opt.id)}
+                className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-colors ${
+                  active
+                    ? "border-accent bg-accent-tint/50"
+                    : "hairline-border bg-paper hover:bg-paper-hover"
+                }`}
+              >
+                <div
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border hairline-border ${
+                    active
+                      ? "bg-accent text-accent-contrast border-accent"
+                      : "bg-paper-raised text-ink-soft"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={1.5} />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-ink">{opt.title}</p>
+                  <p className="text-[11px] text-ink-muted">{opt.desc}</p>
+                </div>
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </SpotlightCard>
 
-      {/* Section 4: Notification Preferences */}
-      <div className="mt-8 rounded-xl border border-border bg-paper-raised p-6 shadow-sm">
+      {/* Notifications */}
+      <SpotlightCard interactive={false} className="mt-6 p-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-display text-base font-semibold text-ink">In-App Alerts &amp; Notifications</h2>
+            <h2 className="font-display text-base font-semibold text-ink">
+              In-App Alerts &amp; Notifications
+            </h2>
             <p className="mt-1 text-xs text-ink-muted">
-              Choose which events trigger notification bell alerts in your dashboard.
+              Choose which events trigger notification bell alerts.
             </p>
           </div>
           {preferencesSaved && (
-            <span className="text-xs font-semibold text-emerald-600">Preferences Saved ✓</span>
+            <span className="text-xs font-semibold text-accent">
+              Preferences Saved
+            </span>
           )}
         </div>
 
         <div className="mt-4 space-y-3">
-          <label className="flex items-center justify-between rounded-lg border border-border bg-paper p-3 cursor-pointer">
-            <div>
-              <p className="text-xs font-semibold text-ink">Mentor Feedback &amp; Approvals</p>
-              <p className="text-[11px] text-ink-muted">
-                Receive instant alerts when a mentor reviews your workshop or capstone submission.
-              </p>
-            </div>
-            <input
-              type="checkbox"
-              checked={notifyMentorReviews}
-              onChange={(e) => {
-                setNotifyMentorReviews(e.target.checked);
-                handleSavePreferences();
-              }}
-              className="rounded border-border text-accent focus:ring-accent"
-            />
-          </label>
-
-          <label className="flex items-center justify-between rounded-lg border border-border bg-paper p-3 cursor-pointer">
-            <div>
-              <p className="text-xs font-semibold text-ink">Certificate Achievements</p>
-              <p className="text-[11px] text-ink-muted">
-                Get notified when you complete track criteria and certificates are unlocked.
-              </p>
-            </div>
-            <input
-              type="checkbox"
-              checked={notifyCertificates}
-              onChange={(e) => {
-                setNotifyCertificates(e.target.checked);
-                handleSavePreferences();
-              }}
-              className="rounded border-border text-accent focus:ring-accent"
-            />
-          </label>
-
-          <label className="flex items-center justify-between rounded-lg border border-border bg-paper p-3 cursor-pointer">
-            <div>
-              <p className="text-xs font-semibold text-ink">Community Announcements &amp; Live Events</p>
-              <p className="text-[11px] text-ink-muted">
-                Alerts when mentors announce new X Spaces, Clarity workshops, and hackathons.
-              </p>
-            </div>
-            <input
-              type="checkbox"
-              checked={notifyAnnouncements}
-              onChange={(e) => {
-                setNotifyAnnouncements(e.target.checked);
-                handleSavePreferences();
-              }}
-              className="rounded border-border text-accent focus:ring-accent"
-            />
-          </label>
+          {[
+            {
+              title: "Mentor Feedback & Approvals",
+              desc: "Alerts when a mentor reviews your workshop or capstone.",
+              checked: notifyMentorReviews,
+              onChange: setNotifyMentorReviews,
+            },
+            {
+              title: "Certificate Achievements",
+              desc: "Alerts when track criteria are met and certificates unlock.",
+              checked: notifyCertificates,
+              onChange: setNotifyCertificates,
+            },
+            {
+              title: "Community Announcements & Live Events",
+              desc: "Alerts for new X Spaces, workshops, and cohort updates.",
+              checked: notifyAnnouncements,
+              onChange: setNotifyAnnouncements,
+            },
+          ].map((pref) => (
+            <label
+              key={pref.title}
+              className="flex cursor-pointer items-center justify-between rounded-xl border hairline-border bg-paper p-3.5"
+            >
+              <div>
+                <p className="text-xs font-semibold text-ink">{pref.title}</p>
+                <p className="text-[11px] text-ink-muted">{pref.desc}</p>
+              </div>
+              <input
+                type="checkbox"
+                checked={pref.checked}
+                onChange={(e) => {
+                  pref.onChange(e.target.checked);
+                  handleSavePreferences();
+                }}
+                className="rounded border-border text-accent focus:ring-accent"
+              />
+            </label>
+          ))}
         </div>
-      </div>
+      </SpotlightCard>
 
-      {/* Section 4: Sign Out */}
-      <div className="mt-8 rounded-xl border border-border bg-paper-raised p-6 shadow-sm">
-        <h2 className="font-display text-base font-semibold text-ink">Session Management</h2>
+      {/* Session */}
+      <SpotlightCard interactive={false} className="mt-6 p-6">
+        <h2 className="font-display text-base font-semibold text-ink">
+          Session Management
+        </h2>
         <p className="mt-1 text-xs text-ink-muted">
-          Sign out of this browser. Your progress, XP, and submitted assignments will remain saved.
+          Sign out of this browser. Progress, XP, and submitted assignments stay
+          saved.
         </p>
 
-        <div className="mt-4 flex items-center justify-between pt-2">
-          <button
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-2">
+          <TactileButton
             type="button"
+            variant="secondary"
             onClick={handleSignOut}
-            className="rounded-lg border border-red-300 bg-red-50 dark:border-red-900/50 dark:bg-red-950/30 px-4 py-2 text-xs font-semibold text-red-700 dark:text-red-300 transition-colors hover:bg-red-100"
+            className="border-red-500/40 text-red-400 hover:bg-red-500/10 px-4 py-2 text-xs"
           >
-            Sign Out of Bridge3 Academy
-          </button>
-          <span className="text-[11px] text-ink-muted">
-            Bridge3 Academy v0.1.0 · Stacks Ecosystem
+            <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <span>Sign Out of Bridge3 Academy</span>
+          </TactileButton>
+          <span className="font-mono text-[11px] text-ink-muted">
+            Bridge3 Academy
           </span>
         </div>
-      </div>
+      </SpotlightCard>
     </div>
   );
 }

@@ -81,7 +81,7 @@ export const DOC_ARTICLES: DocArticle[] = [
     updatedAt: "October 2026",
     tags: ["welcome", "introduction", "mission", "africa", "web3"],
     keyTakeaways: [
-      "Bridge3 Academy is a free, structured Web3 education platform for students across Africa.",
+      "Bridge3 Academy is an accessible, structured Web3 education platform for students across Africa.",
       "Follow one guided path: lessons, quizzes, hands-on assignments, and mentor-reviewed capstones.",
       "Sign in with Google — no separate password, no other sign-in method right now.",
     ],
@@ -90,12 +90,12 @@ export const DOC_ARTICLES: DocArticle[] = [
         {
           heading: "The Guided Path to Web3 in Africa",
           body: [
-            "Bridge3 Academy is a free, structured Web3 education platform for students across Africa. Instead of piecing together scattered YouTube videos, Telegram chats, and random threads, you follow one guided path: lessons, quizzes, hands-on assignments, and (for tracks that require it) a capstone project — reviewed by real mentors, not just auto-graded.",
+            "Bridge3 Academy is an accessible, structured Web3 education platform for students across Africa. Instead of piecing together scattered YouTube videos, Telegram chats, and random threads, you follow one guided path: lessons, quizzes, hands-on assignments, and (for tracks that require it) a capstone project — reviewed by real mentors, not just auto-graded.",
             "Across Africa, ambitious students and emerging builders are eager to participate in the decentralized global economy. Bridge3 Academy provides the structured foundation and practical proof of work needed to transition from curious beginner to confident contributor.",
           ],
           callout: {
             type: "note",
-            text: "Bridge3 Academy is 100% free for students. Sponsoring partners support cohorts to reach students at the exact moment they are learning the habits and tools they will use for years.",
+            text: "Bridge3 Academy makes structured Web3 education accessible for students across Africa. Sponsoring partners support cohorts to reach students at the exact moment they are learning the habits and tools they will use for years.",
           },
         },
         {

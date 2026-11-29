@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ArrowUpRight, Award, CheckCircle2, GraduationCap, Zap } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { computeStudentStats } from "@/lib/gamification/computeStudentStats";
 import { calculateXP } from "@/lib/gamification/xp";
 import { BADGES } from "@/lib/gamification/badges";
 import { ShareButton } from "@/components/portfolio/ShareButton";
+import { SpotlightCard } from "@/components/motion/MotionPrimitives";
 
-// Without this, Next.js can cache this page's data fetches and serve a
-// frozen snapshot from whenever it first rendered — a real student's XP,
-// badges, and links would then silently go stale for every future
-// visitor. This forces a fresh read on every request instead.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -46,7 +44,6 @@ export default async function PublicPortfolioPage({ params }: Props) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "";
   const shareUrl = `${siteUrl}/portfolio/${studentId}`;
 
-  // Certificates (Phase 12)
   const { data: certificates } = await supabaseAdmin
     .from("certificates")
     .select("id, certificate_number, track_id")
@@ -54,13 +51,18 @@ export default async function PublicPortfolioPage({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-content px-6 py-16">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl text-ink">{profile.full_name || "Bridge3 Academy Student"}</h1>
-          <p className="mt-2 text-ink-muted">
-            {profile.track ? `Track: ${profile.track}` : "Bridge3 Academy Student"}
+          <span className="micro-label text-accent">Scholar Portfolio</span>
+          <h1 className="mt-1 font-display text-3xl font-semibold text-ink sm:text-4xl">
+            {profile.full_name || "Bridge3 Academy Student"}
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-muted">
+            {profile.track
+              ? `Track: ${profile.track}`
+              : "Bridge3 Academy Student"}
           </p>
-          <div className="mt-2">
+          <div className="mt-3">
             {certificates && certificates.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
                 {certificates.map((c) => (
@@ -69,14 +71,16 @@ export default async function PublicPortfolioPage({ params }: Props) {
                     href={`/certificates/${c.id}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#C5A059]/40 bg-[#C5A059]/10 px-3 py-1 text-xs font-semibold text-[#8C6D37] transition-colors hover:bg-[#C5A059]/20"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#C5A059]/40 bg-[#C5A059]/10 px-3 py-1 text-xs font-semibold text-[#C5A059] transition-colors hover:bg-[#C5A059]/20"
                   >
-                    🎓 Verified Certificate · {c.certificate_number} ↗
+                    <GraduationCap className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Verified Certificate · {c.certificate_number}</span>
+                    <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} />
                   </a>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-ink-muted">
+              <p className="text-xs text-ink-muted">
                 Certification: Coursework in progress
               </p>
             )}
@@ -85,45 +89,69 @@ export default async function PublicPortfolioPage({ params }: Props) {
         <ShareButton url={shareUrl} />
       </div>
 
-      <div className="mt-8 grid gap-6 sm:grid-cols-2">
-        <div className="rounded border border-border bg-paper-raised p-6 text-center">
-          <p className="font-display text-3xl text-ink">{xp}</p>
-          <p className="mt-1 text-sm text-ink-muted">Total XP</p>
-        </div>
-        <div className="rounded border border-border bg-paper-raised p-6 text-center">
-          <p className="font-display text-3xl text-ink">{stats.assignmentsApproved}</p>
-          <p className="mt-1 text-sm text-ink-muted">Assignments completed</p>
-        </div>
+      <div className="mt-8 grid gap-5 sm:grid-cols-2">
+        <SpotlightCard className="p-6">
+          <div className="flex items-center justify-between text-ink-muted">
+            <span className="micro-label text-[10px]">Total XP</span>
+            <Zap className="h-4 w-4 text-accent" strokeWidth={1.5} />
+          </div>
+          <p className="mt-3 font-display text-3xl font-semibold text-ink">
+            {xp}
+          </p>
+        </SpotlightCard>
+        <SpotlightCard className="p-6">
+          <div className="flex items-center justify-between text-ink-muted">
+            <span className="micro-label text-[10px]">
+              Assignments Approved
+            </span>
+            <CheckCircle2 className="h-4 w-4 text-accent" strokeWidth={1.5} />
+          </div>
+          <p className="mt-3 font-display text-3xl font-semibold text-ink">
+            {stats.assignmentsApproved}
+          </p>
+        </SpotlightCard>
       </div>
 
-      <h2 className="mt-10 font-display text-xl text-ink">Skill Badges</h2>
+      <h2 className="mt-10 font-display text-xl font-semibold text-ink">
+        Skill Badges
+      </h2>
       {earnedBadges.length === 0 ? (
         <p className="mt-3 text-sm text-ink-muted">No badges earned yet.</p>
       ) : (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {earnedBadges.map((b) => (
-            <div key={b.id} className="rounded border border-accent bg-accent-tint p-4">
-              <p className="text-sm font-semibold text-ink">🏅 {b.label}</p>
+            <SpotlightCard
+              key={b.id}
+              interactive={false}
+              className="border-accent/40 bg-accent-tint/30 p-4"
+            >
+              <div className="flex items-center gap-2">
+                <Award className="h-4 w-4 text-accent shrink-0" strokeWidth={1.5} />
+                <p className="text-sm font-semibold text-ink">{b.label}</p>
+              </div>
               <p className="mt-1 text-xs text-ink-soft">{b.description}</p>
-            </div>
+            </SpotlightCard>
           ))}
         </div>
       )}
 
-      <h2 className="mt-10 font-display text-xl text-ink">Proof of Work</h2>
+      <h2 className="mt-10 font-display text-xl font-semibold text-ink">
+        Proof of Work
+      </h2>
       {!links || links.length === 0 ? (
         <p className="mt-3 text-sm text-ink-muted">No links shared yet.</p>
       ) : (
-        <ul className="mt-4 flex flex-col gap-2">
+        <ul className="mt-4 flex flex-col gap-2.5">
           {links.map((l) => (
             <li key={l.id}>
               <a
                 href={l.url}
                 target="_blank"
                 rel="noreferrer"
-                className="text-sm text-accent-hover underline"
+                className="inline-flex items-center gap-1.5 rounded-xl border hairline-border bg-paper-raised px-4 py-2.5 text-sm font-medium text-accent hover:border-accent/50 hover:underline transition-colors"
               >
-                {l.label}
+                <span>{l.label}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
               </a>
             </li>
           ))}

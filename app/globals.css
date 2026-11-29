@@ -4,29 +4,31 @@
 
 @layer base {
   :root {
-    --color-ink: 28 42 34; /* #1C2A22 */
-    --color-ink-soft: 58 71 63; /* #3A473F */
-    --color-ink-muted: 92 107 96; /* #5C6B60 */
-    --color-paper: 245 245 239; /* #F5F5EF */
+    --color-ink: 11 13 17; /* #0B0D11 */
+    --color-ink-soft: 56 64 76; /* #38404C */
+    --color-ink-muted: 100 110 126; /* #646E7E */
+    --color-paper: 251 251 253; /* #FBFBFD warm chalk */
     --color-paper-raised: 255 255 255; /* #FFFFFF */
-    --color-paper-hover: 236 236 229; /* #ECECE5 */
-    --color-border: 222 223 211; /* #DEDFD3 */
-    --color-accent: 62 154 92; /* #3E9A5C */
-    --color-accent-hover: 52 127 76; /* #347F4C */
-    --color-accent-tint: 227 241 226; /* #E3F1E2 */
+    --color-paper-hover: 242 244 248; /* #F2F4F8 */
+    --color-border: 223 227 234; /* #DFE3EA */
+    --color-accent: 22 163 74; /* #16A34A accessible emerald on chalk */
+    --color-accent-hover: 21 128 61; /* #15803D */
+    --color-accent-tint: 220 252 231; /* #DCFCE7 */
+    --color-accent-contrast: 255 255 255; /* #FFFFFF */
   }
 
   .dark {
-    --color-ink: 234 242 236; /* #EAF2EC crisp warm off-white */
-    --color-ink-soft: 176 194 182; /* #B0C2B6 soft silver-sage */
-    --color-ink-muted: 120 139 127; /* #788B7F muted sage */
-    --color-paper: 15 23 19; /* #0F1713 deep obsidian */
-    --color-paper-raised: 24 34 29; /* #18221D raised dark card surface */
-    --color-paper-hover: 32 45 39; /* #202D27 hover surface */
-    --color-border: 37 52 44; /* #25342C subtle hairline dark borders */
-    --color-accent: 74 222 128; /* #4ADE80 vibrant emerald green */
-    --color-accent-hover: 34 197 94; /* #22C55E */
-    --color-accent-tint: 22 51 35; /* #163323 dark emerald tint */
+    --color-ink: 244 246 248; /* #F4F6F8 */
+    --color-ink-soft: 184 192 204; /* #B8C0CC */
+    --color-ink-muted: 126 136 152; /* #7E8898 */
+    --color-paper: 11 13 17; /* #0B0D11 obsidian */
+    --color-paper-raised: 18 21 28; /* #12151C structure */
+    --color-paper-hover: 26 30 39; /* #1A1E27 */
+    --color-border: 36 41 52; /* #242934 crisp hairline */
+    --color-accent: 34 197 94; /* #22C55E crisp emerald */
+    --color-accent-hover: 74 222 128; /* #4ADE80 */
+    --color-accent-tint: 18 46 31; /* #122E1F */
+    --color-accent-contrast: 5 22 12; /* #05160C high-contrast dark ink on #22C55E */
   }
 
   html {
@@ -39,27 +41,70 @@
   }
 
   body {
-    @apply bg-paper text-ink font-sans antialiased;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    @apply bg-paper text-ink font-sans antialiased selection:bg-accent/25 selection:text-ink;
   }
 
   h1,
   h2,
   h3 {
-    @apply font-display font-medium text-ink;
-  }
-
-  ::selection {
-    @apply bg-accent-tint text-ink;
+    @apply font-display font-semibold text-ink tracking-[-0.03em];
   }
 
   :focus-visible {
-    outline: 2px solid theme("colors.accent.DEFAULT");
+    outline: 2px solid rgb(var(--color-accent));
     outline-offset: 2px;
   }
 }
 
-/* Phase 12: Certificate Print & Export Styles */
+@layer utilities {
+  .micro-label {
+    @apply text-[11px] font-semibold uppercase tracking-[0.12em];
+  }
+
+  .hairline-border {
+    border-color: rgba(11, 13, 17, 0.09);
+  }
+
+  .dark .hairline-border {
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .keylight-edge {
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+      0 10px 30px -15px rgba(11, 13, 17, 0.08);
+  }
+
+  .dark .keylight-edge {
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+      0 14px 36px -16px rgba(0, 0, 0, 0.6);
+  }
+
+  .bg-grain {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    opacity: 0.035;
+  }
+
+  .bg-architectural-grid {
+    background-size: 48px 48px;
+    background-image: linear-gradient(
+        to right,
+        rgba(11, 13, 17, 0.04) 1px,
+        transparent 1px
+      ),
+      linear-gradient(to bottom, rgba(11, 13, 17, 0.04) 1px, transparent 1px);
+  }
+
+  .dark .bg-architectural-grid {
+    background-image: linear-gradient(
+        to right,
+        rgba(255, 255, 255, 0.03) 1px,
+        transparent 1px
+      ),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  }
+}
+
+/* Certificate Print & Export Styles */
 @media print {
   body {
     background: #ffffff !important;

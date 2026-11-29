@@ -361,7 +361,7 @@ export function WaitlistVideoTutorial({
               {/* Ecosystem preview cards */}
               <div className="mt-8 grid grid-cols-3 gap-3">
                 <div className="rounded-lg border border-border bg-paper-raised p-3">
-                  <p className="text-xs font-bold text-accent">100% Free</p>
+                  <p className="text-xs font-bold text-accent">Accessible</p>
                   <p className="text-[11px] text-ink-soft mt-0.5">Community-first education</p>
                 </div>
                 <div className="rounded-lg border border-border bg-paper-raised p-3">

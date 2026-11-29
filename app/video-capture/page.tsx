@@ -351,7 +351,7 @@ function FullscreenCaptureInner() {
                 {/* 3 Value Pillars */}
                 <div className="mt-10 grid grid-cols-3 gap-4">
                   <div className="rounded-xl border border-border bg-paper-raised p-4 shadow-sm">
-                    <p className="text-sm font-bold text-accent">100% Free</p>
+                    <p className="text-sm font-bold text-accent">Accessible</p>
                     <p className="text-xs text-ink-soft mt-1">Community-first education</p>
                   </div>
                   <div className="rounded-xl border border-border bg-paper-raised p-4 shadow-sm">

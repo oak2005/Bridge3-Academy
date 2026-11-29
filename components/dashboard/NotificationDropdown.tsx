@@ -3,21 +3,38 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Bell,
+  FileEdit,
+  GraduationCap,
+  Inbox,
+  Megaphone,
+  PartyPopper,
+} from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { snappySpring } from "@/components/motion/MotionPrimitives";
 
 interface NotificationItem {
   id: string;
   user_id: string;
   title: string;
   message: string;
-  type: "mentor_approval" | "mentor_revision" | "certificate_issued" | "announcement" | "system";
+  type:
+    | "mentor_approval"
+    | "mentor_revision"
+    | "certificate_issued"
+    | "announcement"
+    | "system";
   link_url: string | null;
   is_read: boolean;
   created_at: string;
 }
 
 function timeAgo(dateString: string): string {
-  const seconds = Math.floor((Date.now() - new Date(dateString).getTime()) / 1000);
+  const seconds = Math.floor(
+    (Date.now() - new Date(dateString).getTime()) / 1000
+  );
   if (seconds < 60) return "Just now";
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m ago`;
@@ -28,18 +45,19 @@ function timeAgo(dateString: string): string {
   return new Date(dateString).toLocaleDateString();
 }
 
-function iconForType(type: NotificationItem["type"]) {
+function NotificationIcon({ type }: { type: NotificationItem["type"] }) {
+  const cls = "h-4 w-4 text-accent shrink-0 mt-0.5";
   switch (type) {
     case "mentor_approval":
-      return "🎉";
+      return <PartyPopper className={cls} strokeWidth={1.5} />;
     case "mentor_revision":
-      return "📝";
+      return <FileEdit className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" strokeWidth={1.5} />;
     case "certificate_issued":
-      return "🎓";
+      return <GraduationCap className={cls} strokeWidth={1.5} />;
     case "announcement":
-      return "📢";
+      return <Megaphone className={cls} strokeWidth={1.5} />;
     default:
-      return "🔔";
+      return <Bell className={cls} strokeWidth={1.5} />;
   }
 }
 
@@ -48,7 +66,6 @@ export function NotificationDropdown() {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const fetchNotifications = async () => {
@@ -73,9 +90,11 @@ export function NotificationDropdown() {
   useEffect(() => {
     fetchNotifications();
 
-    // Close on outside click
     const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
         setOpen(false);
       }
     };
@@ -137,100 +156,119 @@ export function NotificationDropdown() {
 
   return (
     <div className="relative" ref={containerRef}>
-      <button
+      <motion.button
         type="button"
+        whileHover={{ y: -1 }}
+        whileTap={{ scale: 0.94, y: 1 }}
+        transition={snappySpring}
         aria-label="Notifications"
         onClick={() => {
           setOpen((v) => !v);
           if (!open) fetchNotifications();
         }}
-        className="relative flex h-9 w-9 items-center justify-center rounded border border-border text-ink-soft transition-colors hover:border-accent hover:text-ink"
+        className="relative flex h-9 w-9 items-center justify-center rounded-xl border hairline-border bg-paper-raised text-ink-soft transition-colors hover:border-accent/50 hover:text-ink"
       >
-        <span className="text-base leading-none">🔔</span>
+        <Bell className="h-4 w-4" strokeWidth={1.5} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white shadow-sm">
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-contrast shadow-sm">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
-      </button>
+      </motion.button>
 
-      {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-border bg-paper-raised shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-border px-4 py-3 bg-paper">
-            <div className="flex items-center gap-2">
-              <h3 className="font-display text-sm font-semibold text-ink">Notifications</h3>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -8, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={snappySpring}
+            className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border hairline-border bg-paper-raised keylight-edge shadow-2xl sm:w-96"
+          >
+            <div className="flex items-center justify-between border-b hairline-border bg-paper px-4 py-3">
+              <div className="flex items-center gap-2">
+                <h3 className="font-display text-sm font-semibold text-ink">
+                  Notifications
+                </h3>
+                {unreadCount > 0 && (
+                  <span className="rounded-full bg-accent-tint px-2 py-0.5 text-[10px] font-bold text-accent">
+                    {unreadCount} new
+                  </span>
+                )}
+              </div>
               {unreadCount > 0 && (
-                <span className="rounded-full bg-red-100 dark:bg-red-950 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:text-red-300">
-                  {unreadCount} new
-                </span>
+                <button
+                  type="button"
+                  onClick={markAllRead}
+                  className="text-[11px] font-semibold text-accent hover:underline"
+                >
+                  Mark all read
+                </button>
               )}
             </div>
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={markAllRead}
-                className="text-[11px] font-medium text-accent-hover hover:underline"
-              >
-                Mark all read
-              </button>
-            )}
-          </div>
 
-          {/* List */}
-          <div className="max-h-[360px] overflow-y-auto divide-y divide-border/60">
-            {notifications.length === 0 ? (
-              <div className="p-8 text-center text-ink-muted">
-                <p className="text-2xl mb-1">📭</p>
-                <p className="text-xs">No notifications yet.</p>
-                <p className="text-[11px] mt-0.5 text-ink-soft">
-                  You&apos;ll be notified when mentors review your work or awards are unlocked.
-                </p>
-              </div>
-            ) : (
-              notifications.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleClickItem(item)}
-                  className={`w-full text-left p-3.5 transition-colors flex items-start gap-3 hover:bg-paper ${
-                    !item.is_read ? "bg-accent-tint/30" : "bg-paper-raised"
-                  }`}
-                >
-                  <span className="text-lg shrink-0 mt-0.5">{iconForType(item.type)}</span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className={`text-xs ${!item.is_read ? "font-bold text-ink" : "font-medium text-ink-soft"}`}>
-                        {item.title}
+            <div className="max-h-[360px] divide-y hairline-border overflow-y-auto">
+              {notifications.length === 0 ? (
+                <div className="p-8 text-center text-ink-muted">
+                  <Inbox className="mx-auto mb-2 h-6 w-6 opacity-60" strokeWidth={1.5} />
+                  <p className="text-xs font-medium text-ink-soft">
+                    No notifications yet.
+                  </p>
+                  <p className="mt-1 text-[11px]">
+                    You&apos;ll be notified when mentors review your work or
+                    badges unlock.
+                  </p>
+                </div>
+              ) : (
+                notifications.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleClickItem(item)}
+                    className={`flex w-full items-start gap-3 p-3.5 text-left transition-colors hover:bg-paper ${
+                      !item.is_read ? "bg-accent-tint/25" : "bg-paper-raised"
+                    }`}
+                  >
+                    <NotificationIcon type={item.type} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p
+                          className={`text-xs ${
+                            !item.is_read
+                              ? "font-bold text-ink"
+                              : "font-medium text-ink-soft"
+                          }`}
+                        >
+                          {item.title}
+                        </p>
+                        <span className="shrink-0 font-mono text-[10px] text-ink-muted">
+                          {timeAgo(item.created_at)}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-ink-muted">
+                        {item.message}
                       </p>
-                      <span className="text-[10px] text-ink-muted shrink-0">
-                        {timeAgo(item.created_at)}
-                      </span>
                     </div>
-                    <p className="text-xs text-ink-muted mt-0.5 line-clamp-2 leading-relaxed">
-                      {item.message}
-                    </p>
-                  </div>
-                  {!item.is_read && (
-                    <span className="h-2 w-2 rounded-full bg-accent shrink-0 mt-1.5" />
-                  )}
-                </button>
-              ))
-            )}
-          </div>
+                    {!item.is_read && (
+                      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" />
+                    )}
+                  </button>
+                ))
+              )}
+            </div>
 
-          {/* Footer */}
-          <div className="border-t border-border p-2 bg-paper/50 text-center">
-            <Link
-              href="/dashboard/community"
-              onClick={() => setOpen(false)}
-              className="text-[11px] font-medium text-ink-muted hover:text-ink transition-colors"
-            >
-              Visit Community &amp; Announcements →
-            </Link>
-          </div>
-        </div>
-      )}
+            <div className="border-t hairline-border bg-paper/60 p-2.5 text-center">
+              <Link
+                href="/dashboard/community"
+                onClick={() => setOpen(false)}
+                className="text-[11px] font-medium text-ink-muted transition-colors hover:text-accent"
+              >
+                Visit Community &amp; Announcements →
+              </Link>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

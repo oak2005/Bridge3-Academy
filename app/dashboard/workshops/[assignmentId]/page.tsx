@@ -3,6 +3,13 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowRight,
+  FileText,
+  MessageSquare,
+  Upload,
+} from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useProfile } from "@/lib/auth/useProfile";
 import {
@@ -13,6 +20,10 @@ import {
   getItemLabel,
   SequenceItem,
 } from "@/lib/progress/courseSequence";
+import {
+  SpotlightCard,
+  TactileButton,
+} from "@/components/motion/MotionPrimitives";
 
 interface AssignmentDetail {
   id: string;
@@ -132,7 +143,11 @@ export default function AssignmentPage() {
         .maybeSingle();
 
       const { data: trackRow } = moduleRow
-        ? await supabaseBrowser.from("tracks").select("title").eq("id", moduleRow.track_id).maybeSingle()
+        ? await supabaseBrowser
+            .from("tracks")
+            .select("title")
+            .eq("id", moduleRow.track_id)
+            .maybeSingle()
         : { data: null };
 
       setAssignment({
@@ -146,7 +161,10 @@ export default function AssignmentPage() {
       });
 
       try {
-        const seqResult = await fetchTrackSequenceForModule(supabaseBrowser, assignmentRow.module_id);
+        const seqResult = await fetchTrackSequenceForModule(
+          supabaseBrowser,
+          assignmentRow.module_id
+        );
         if (seqResult) {
           setTrackSequence(seqResult.sequence);
         }
@@ -160,8 +178,14 @@ export default function AssignmentPage() {
     })();
   }, [assignmentId, loadSubmissions, loadComments]);
 
-  const prevStep = trackSequence.length > 0 && assignment ? getPreviousStep(trackSequence, assignment.id) : null;
-  const nextStep = trackSequence.length > 0 && assignment ? getNextStep(trackSequence, assignment.id) : null;
+  const prevStep =
+    trackSequence.length > 0 && assignment
+      ? getPreviousStep(trackSequence, assignment.id)
+      : null;
+  const nextStep =
+    trackSequence.length > 0 && assignment
+      ? getNextStep(trackSequence, assignment.id)
+      : null;
 
   function handleGoNext() {
     if (nextStep === "track_finished") {
@@ -249,14 +273,22 @@ export default function AssignmentPage() {
   }
 
   if (loading) {
-    return <p className="px-6 py-12 text-ink-muted">Loading assignment…</p>;
+    return (
+      <div className="mx-auto max-w-content px-6 py-12">
+        <div className="h-8 w-56 animate-pulse rounded-xl bg-paper-raised" />
+        <div className="mt-6 h-64 w-full animate-pulse rounded-2xl border hairline-border bg-paper-raised" />
+      </div>
+    );
   }
 
   if (!assignment) {
     return (
       <div className="mx-auto max-w-content px-6 py-12">
         <p className="text-ink-muted">Assignment not found.</p>
-        <Link href="/dashboard/workshops" className="mt-2 inline-block text-sm text-accent-hover underline">
+        <Link
+          href="/dashboard/workshops"
+          className="mt-2 inline-block text-sm font-semibold text-accent hover:underline"
+        >
           Back to Workshops
         </Link>
       </div>
@@ -269,224 +301,283 @@ export default function AssignmentPage() {
     <div className="mx-auto max-w-content px-6 py-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-sm text-ink-muted">
+          <p className="micro-label text-[10px] text-accent">
             {assignment.track_title} · {assignment.module_title}
           </p>
-          <h1 className="mt-1 font-display text-2xl text-ink">{assignment.title}</h1>
+          <h1 className="mt-1 font-display text-2xl font-semibold text-ink sm:text-3xl">
+            {assignment.title}
+          </h1>
         </div>
 
-        {/* Top sequence buttons */}
         <div className="flex items-center gap-2">
           {prevStep && prevStep !== "start_of_track" && (
-            <button
+            <TactileButton
               type="button"
+              variant="secondary"
               onClick={handleGoPrev}
-              className="rounded border border-border px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-paper-raised"
+              className="px-3.5 py-2 text-xs"
             >
-              ← Previous
-            </button>
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <span>Previous</span>
+            </TactileButton>
           )}
           {nextStep && (
-            <button
+            <TactileButton
               type="button"
               onClick={handleGoNext}
-              className="rounded bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast hover:bg-accent-hover"
+              className="px-3.5 py-2 text-xs"
             >
-              {nextStep === "track_finished" ? "Finish Track 🎉" : "Next →"}
-            </button>
+              <span>
+                {nextStep === "track_finished" ? "Finish Track" : "Next"}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </TactileButton>
           )}
         </div>
       </div>
 
       {assignment.description && (
-        <p className="mt-3 max-w-prose text-ink-soft">{assignment.description}</p>
+        <p className="mt-3 max-w-prose text-sm leading-relaxed text-ink-soft">
+          {assignment.description}
+        </p>
       )}
       {assignment.submission_format && (
-        <p className="mt-2 max-w-prose text-sm text-ink-muted">
-          <span className="font-medium text-ink-soft">Submission format: </span>
+        <p className="mt-2 max-w-prose text-xs text-ink-muted">
+          <span className="font-semibold text-ink-soft">
+            Submission format:{" "}
+          </span>
           {assignment.submission_format}
         </p>
       )}
 
-      {/* Submission status banner if already submitted */}
       {latest && (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded border border-accent/40 bg-accent-tint p-4">
-          <div>
-            <p className="text-sm font-semibold text-ink">
-              Status: <span className="text-accent">{STATUS_LABEL[latest.status] || latest.status}</span>
-            </p>
-            <p className="text-xs text-ink-muted">
-              Submitted on {new Date(latest.created_at).toLocaleString()}
-            </p>
+        <SpotlightCard
+          interactive={false}
+          className="mt-6 border-accent/40 p-4 sm:p-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-ink">
+                Status:{" "}
+                <span className="text-accent">
+                  {STATUS_LABEL[latest.status] || latest.status}
+                </span>
+              </p>
+              <p className="text-xs text-ink-muted">
+                Submitted on {new Date(latest.created_at).toLocaleString()}
+              </p>
+            </div>
+            {nextStep && (
+              <TactileButton
+                type="button"
+                onClick={handleGoNext}
+                className="px-4 py-2 text-xs"
+              >
+                <span>
+                  {nextStep === "track_finished"
+                    ? "Finish Track"
+                    : `Continue: ${getItemLabel(nextStep)}`}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </TactileButton>
+            )}
           </div>
-          {nextStep && (
-            <button
-              type="button"
-              onClick={handleGoNext}
-              className="rounded bg-accent px-4 py-2 text-xs font-semibold text-accent-contrast hover:bg-accent-hover transition-colors"
-            >
-              {nextStep === "track_finished" ? "Finish Track 🎉" : `Continue: ${getItemLabel(nextStep)} →`}
-            </button>
-          )}
-        </div>
+        </SpotlightCard>
       )}
 
       {/* Submission form */}
-      <div className="mt-6 rounded border border-border bg-paper-raised p-6">
-        <h2 className="font-sans text-sm font-semibold text-ink">
-          {latest ? "Submit revision" : "Submit your work"}
-        </h2>
-        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
+      <SpotlightCard interactive={false} className="mt-6 p-6">
+        <div className="flex items-center gap-2">
+          <Upload className="h-4 w-4 text-accent" strokeWidth={1.5} />
+          <h2 className="font-display text-base font-semibold text-ink">
+            {latest ? "Submit revision" : "Submit your work"}
+          </h2>
+        </div>
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3.5">
           <textarea
             value={submissionText}
             onChange={(e) => setSubmissionText(e.target.value)}
             rows={4}
             placeholder="Write your submission, or paste a link to your work…"
-            className="w-full rounded border border-border bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent"
+            className="w-full rounded-xl border hairline-border bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
           />
           <input
             type="file"
             onChange={(e) => setFile(e.target.files?.[0] || null)}
-            className="text-sm text-ink-muted"
+            className="text-xs text-ink-muted"
           />
-          {submitError && <p className="text-sm text-red-700">{submitError}</p>}
-          <div className="flex items-center gap-3">
-            <button
+          {submitError && (
+            <p className="text-xs font-medium text-red-400">{submitError}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <TactileButton
               type="submit"
               disabled={submitting}
-              className="rounded bg-accent px-5 py-2 text-sm font-semibold text-accent-contrast transition-colors hover:bg-accent-hover disabled:opacity-60"
+              className="px-5 py-2.5 text-xs"
             >
-              {submitting ? "Submitting…" : latest ? "Submit revision" : "Submit assignment"}
-            </button>
+              {submitting
+                ? "Submitting…"
+                : latest
+                ? "Submit revision"
+                : "Submit assignment"}
+            </TactileButton>
             {latest && nextStep && (
-              <button
+              <TactileButton
                 type="button"
+                variant="secondary"
                 onClick={handleGoNext}
-                className="rounded border border-border px-4 py-2 text-sm font-medium text-ink-soft hover:bg-paper"
+                className="px-4 py-2.5 text-xs"
               >
-                Skip to next step →
-              </button>
+                <span>Skip to next step</span>
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </TactileButton>
             )}
           </div>
         </form>
-      </div>
+      </SpotlightCard>
 
       {/* Submission history */}
       {submissions.length > 0 && (
-        <div className="mt-6 rounded border border-border bg-paper-raised p-6">
-          <h2 className="font-sans text-sm font-semibold text-ink">Your submissions</h2>
-          <ul className="mt-3 flex flex-col divide-y divide-border">
+        <SpotlightCard interactive={false} className="mt-6 p-6">
+          <div className="flex items-center gap-2">
+            <FileText className="h-4 w-4 text-accent" strokeWidth={1.5} />
+            <h2 className="font-display text-base font-semibold text-ink">
+              Your submissions
+            </h2>
+          </div>
+          <ul className="mt-4 flex flex-col divide-y hairline-border">
             {submissions.map((s) => (
-              <li key={s.id} className="flex items-start justify-between gap-4 py-3">
+              <li
+                key={s.id}
+                className="flex items-start justify-between gap-4 py-3.5"
+              >
                 <div>
                   {s.submission_text && (
-                    <p className="text-sm text-ink-soft whitespace-pre-wrap">{s.submission_text}</p>
+                    <p className="whitespace-pre-wrap text-sm text-ink-soft">
+                      {s.submission_text}
+                    </p>
                   )}
                   {s.file_path && (
                     <button
                       type="button"
                       onClick={() => downloadSubmissionFile(s.file_path!)}
-                      className="mt-1 text-sm text-accent-hover underline"
+                      className="mt-1 text-xs font-semibold text-accent hover:underline"
                     >
                       View attached file
                     </button>
                   )}
-                  <p className="mt-1 text-xs text-ink-muted">
+                  <p className="mt-1 font-mono text-[11px] text-ink-muted">
                     {new Date(s.created_at).toLocaleString()}
                   </p>
                   {s.feedback && (
-                    <div className="mt-2 rounded border border-border bg-paper px-3 py-2">
-                      <p className="text-xs font-medium text-ink-soft">Mentor feedback</p>
-                      <p className="mt-1 text-sm text-ink">{s.feedback}</p>
+                    <div className="mt-2.5 rounded-xl border hairline-border bg-paper px-3.5 py-2.5">
+                      <p className="micro-label text-[10px] text-accent">
+                        Mentor feedback
+                      </p>
+                      <p className="mt-1 text-xs text-ink">{s.feedback}</p>
                     </div>
                   )}
                 </div>
-                <span className="whitespace-nowrap rounded-full border border-border px-3 py-1 text-xs text-ink-soft">
+                <span className="whitespace-nowrap rounded-full border hairline-border bg-paper px-3 py-1 text-[11px] font-medium text-ink-soft">
                   {STATUS_LABEL[s.status] || s.status}
                 </span>
               </li>
             ))}
           </ul>
-        </div>
+        </SpotlightCard>
       )}
 
       {/* Bottom sequence navigation */}
-      <div className="mt-8 flex items-center justify-between border-t border-border pt-6">
+      <div className="mt-8 flex items-center justify-between border-t hairline-border pt-6">
         {prevStep && prevStep !== "start_of_track" ? (
-          <button
+          <TactileButton
             type="button"
+            variant="secondary"
             onClick={handleGoPrev}
-            className="inline-flex items-center gap-2 rounded border border-border px-4 py-2 text-sm font-medium text-ink-soft hover:bg-paper-raised transition-colors"
+            className="px-4 py-2 text-xs"
           >
-            <span>←</span>
+            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
             <span>{prevStep.title || "Previous step"}</span>
-          </button>
+          </TactileButton>
         ) : (
           <span className="text-xs text-ink-muted">Beginning of track</span>
         )}
 
         {nextStep === "track_finished" ? (
-          <button
+          <TactileButton
             type="button"
             onClick={handleGoNext}
-            className="inline-flex items-center gap-2 rounded bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent-hover transition-colors"
+            className="px-4 py-2 text-xs"
           >
-            <span>Complete track 🎉</span>
-            <span>→</span>
-          </button>
+            <span>Complete track</span>
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+          </TactileButton>
         ) : nextStep ? (
-          <button
+          <TactileButton
             type="button"
             onClick={handleGoNext}
-            className="inline-flex items-center gap-2 rounded bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent-hover transition-colors"
+            className="px-4 py-2 text-xs"
           >
             <span>{getItemLabel(nextStep)}</span>
-            <span>→</span>
-          </button>
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+          </TactileButton>
         ) : (
           <span className="text-xs text-ink-muted">End of track</span>
         )}
       </div>
 
       {/* Peer discussion */}
-      <div className="mt-8 rounded border border-border bg-paper-raised p-6">
-        <h2 className="font-sans text-sm font-semibold text-ink">Peer discussion</h2>
+      <SpotlightCard interactive={false} className="mt-8 p-6">
+        <div className="flex items-center gap-2">
+          <MessageSquare className="h-4 w-4 text-accent" strokeWidth={1.5} />
+          <h2 className="font-display text-base font-semibold text-ink">
+            Peer discussion
+          </h2>
+        </div>
 
         {comments.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-muted">
+          <p className="mt-3 text-xs text-ink-muted">
             No comments yet — be the first to share a thought or ask a question.
           </p>
         ) : (
-          <ul className="mt-3 flex flex-col gap-4">
+          <ul className="mt-4 flex flex-col gap-3">
             {comments.map((c) => (
-              <li key={c.id}>
-                <p className="text-sm font-medium text-ink">
+              <li
+                key={c.id}
+                className="rounded-xl border hairline-border bg-paper p-3.5"
+              >
+                <p className="text-xs font-semibold text-ink">
                   {c.student_id === profile?.id ? "You" : c.author_name}
                 </p>
-                <p className="text-sm text-ink-soft">{c.body}</p>
-                <p className="text-xs text-ink-muted">{new Date(c.created_at).toLocaleString()}</p>
+                <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                  {c.body}
+                </p>
+                <p className="mt-1.5 font-mono text-[10px] text-ink-muted">
+                  {new Date(c.created_at).toLocaleString()}
+                </p>
               </li>
             ))}
           </ul>
         )}
 
-        <form onSubmit={handlePostComment} className="mt-4 flex flex-col gap-2">
+        <form onSubmit={handlePostComment} className="mt-4 flex flex-col gap-2.5">
           <textarea
             value={commentText}
             onChange={(e) => setCommentText(e.target.value)}
             rows={2}
             placeholder="Share a thought or ask a question…"
-            className="w-full rounded border border-border bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-accent"
+            className="w-full rounded-xl border hairline-border bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
           />
-          <button
+          <TactileButton
             type="submit"
+            variant="secondary"
             disabled={postingComment || !commentText.trim()}
-            className="w-fit rounded border border-border px-4 py-2 text-sm font-medium text-ink-soft hover:border-accent disabled:opacity-60"
+            className="w-fit px-4 py-2 text-xs"
           >
             {postingComment ? "Posting…" : "Post comment"}
-          </button>
+          </TactileButton>
         </form>
-      </div>
+      </SpotlightCard>
     </div>
   );
 }

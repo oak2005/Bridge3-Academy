@@ -1,7 +1,23 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  CheckCircle2,
+  Compass,
+  Globe2,
+  GraduationCap,
+  Headphones,
+  Map,
+  Wrench,
+  X,
+  Zap,
+} from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { snappySpring, TactileButton } from "@/components/motion/MotionPrimitives";
 
 export interface TourStep {
   id: string;
@@ -9,118 +25,159 @@ export interface TourStep {
   title: string;
   description: string;
   badge?: string;
-  icon?: string;
+  iconKey:
+    | "welcome"
+    | "today"
+    | "tracks"
+    | "audio"
+    | "nav"
+    | "quiz"
+    | "workshop"
+    | "tools"
+    | "xp"
+    | "portfolio"
+    | "cert"
+    | "community";
 }
 
 export const TOUR_STEPS: TourStep[] = [
   {
     id: "welcome",
-    title: "Welcome to Bridge3 Academy! 🚀",
+    title: "Welcome to Bridge3 Academy",
     description:
-      "Your structured, hands-on gateway to Web3 education across Africa. Learn smart contracts, build on Bitcoin, and earn verified credentials.",
+      "Your structured, hands-on gateway to Web3 education across Africa. Follow guided modules, submit mentor-reviewed workshops, and earn verifiable credentials.",
     badge: "Orientation",
-    icon: "🎓",
+    iconKey: "welcome",
   },
   {
     id: "today-lesson",
     targetSelector: '[data-tour="today-lesson"]',
     title: "Today's Lesson & Quick Resume",
     description:
-      "Pick up exactly where you left off. This card always points you to the very next lesson, quiz, or workshop in your active curriculum.",
+      "Pick up exactly where you left off. This card always points you to the next lesson, quiz, or workshop in your active curriculum.",
     badge: "Learning Flow",
-    icon: "📖",
+    iconKey: "today",
   },
   {
     id: "tracks",
     targetSelector: '[data-tour="my-courses"]',
     title: "Curriculum Pathways",
     description:
-      "Explore our 3 core curriculum tracks: General, Ecosystem Support, and Skill Set Track. Each track is divided into bite-sized modules, video lessons, and interactive challenges.",
+      "Explore our 3 core curriculum tracks: General Track, Ecosystem Support Track, and Skill Set Track.",
     badge: "Curriculum",
-    icon: "🗺️",
+    iconKey: "tracks",
   },
   {
     id: "video-listen",
     targetSelector: '[data-tour="classroom"]',
-    title: "Watch, Read, or Listen with AI Audio",
+    title: "Classroom Videos & Notes",
     description:
-      "Every lesson features high-definition video walkthroughs and full notes. Prefer audio on the go? Use the Listen toggle with speed controls and speech narration!",
-    badge: "Multi-Modal",
-    icon: "🎧",
+      "Watch attached lesson walkthroughs, read full lesson notes, and mark each step complete in sequence.",
+    badge: "Classroom",
+    iconKey: "audio",
   },
   {
     id: "navigation",
     targetSelector: '[data-tour="sequence-nav"]',
     title: "Seamless Step-by-Step Navigation",
     description:
-      "No more wondering what to do next. Hit 'Complete & Continue' to seamlessly proceed from lessons to quizzes and assignments across the track.",
+      "Hit 'Complete & continue' inside the classroom to advance cleanly from lessons to quizzes and workshops.",
     badge: "Navigation",
-    icon: "➡️",
+    iconKey: "nav",
   },
   {
     id: "assessments",
     targetSelector: '[data-tour="assessments"]',
     title: "Interactive Quizzes & Mastery Checks",
     description:
-      "Test your knowledge with instant server-graded quizzes at the end of each module. Earn XP upon passing and unlock subsequent content.",
+      "Test your knowledge with instant server-graded quizzes at the end of modules and earn XP upon passing.",
     badge: "Assessments",
-    icon: "✅",
+    iconKey: "quiz",
   },
   {
     id: "workshops",
     targetSelector: '[data-tour="workshops"]',
     title: "Hands-on Workshops & Capstones",
     description:
-      "Build real projects, submit your code or repositories, and receive detailed personalized feedback from experienced mentors.",
+      "Submit practical work with unlimited revision history and receive written feedback directly from mentors.",
     badge: "Proof of Work",
-    icon: "🛠️",
+    iconKey: "workshop",
   },
   {
     id: "tools",
     targetSelector: '[data-tour="tools"]',
     title: "Web3 Tools & Ecosystem Directory",
     description:
-      "Access curated wallets (Leather, Xverse), African exchanges (Luno, Quidax), block explorers, and Clarity playgrounds tailored for students.",
+      "Access curated wallets, exchanges, block explorers, and builder sandboxes tailored for students.",
     badge: "Ecosystem",
-    icon: "🧰",
+    iconKey: "tools",
   },
   {
     id: "xp-streak",
     targetSelector: '[data-tour="xp-streak"]',
-    title: "XP Economy, Badges & Daily Streaks",
+    title: "XP Economy, Badges & Streaks",
     description:
-      "Earn XP for every lesson, quiz, assignment, and verified invite. Keep your daily streak alive to earn exclusive achievement badges.",
+      "Earn XP for completed lessons, passed quizzes, and mentor-approved assignments while unlocking 8 milestone badges.",
     badge: "Gamification",
-    icon: "⚡",
+    iconKey: "xp",
   },
   {
     id: "portfolio",
     targetSelector: '[data-tour="portfolio"]',
     title: "Your Public Web3 Portfolio",
     description:
-      "Showcase your completed tracks, badges, earned XP, and capstone projects to employers and hackathon organizers with a public shareable URL.",
+      "Share your unlisted portfolio link showing earned XP, badges, and proof-of-work links with employers and partners.",
     badge: "Proof of Skill",
-    icon: "🌟",
+    iconKey: "portfolio",
   },
   {
     id: "certification",
     targetSelector: '[data-tour="certification"]',
     title: "Verifiable Certificates",
     description:
-      "Complete a full track to generate a cryptographically verifiable completion certificate with unique verification hash.",
+      "Once every requirement in a track is approved, claim your certificate with a unique verification code and public link.",
     badge: "Credentials",
-    icon: "📜",
+    iconKey: "cert",
   },
   {
     id: "community",
     targetSelector: '[data-tour="community"]',
     title: "Community & Peer Learning",
     description:
-      "Join our official Telegram and Discord channels to collaborate with fellow scholars, ask questions, and attend live AMAs.",
+      "Join official channels, study circles, and assignment discussion threads with fellow scholars across Africa.",
     badge: "Community",
-    icon: "🌍",
+    iconKey: "community",
   },
 ];
+
+function stepIcon(key: TourStep["iconKey"]) {
+  const cls = "h-4 w-4 text-accent";
+  switch (key) {
+    case "welcome":
+      return <GraduationCap className={cls} strokeWidth={1.5} />;
+    case "today":
+      return <BookOpen className={cls} strokeWidth={1.5} />;
+    case "tracks":
+      return <Map className={cls} strokeWidth={1.5} />;
+    case "audio":
+      return <Headphones className={cls} strokeWidth={1.5} />;
+    case "nav":
+      return <ArrowRight className={cls} strokeWidth={1.5} />;
+    case "quiz":
+      return <CheckCircle2 className={cls} strokeWidth={1.5} />;
+    case "workshop":
+      return <Wrench className={cls} strokeWidth={1.5} />;
+    case "tools":
+      return <Compass className={cls} strokeWidth={1.5} />;
+    case "xp":
+      return <Zap className={cls} strokeWidth={1.5} />;
+    case "portfolio":
+    case "cert":
+      return <Award className={cls} strokeWidth={1.5} />;
+    default:
+      return <Globe2 className={cls} strokeWidth={1.5} />;
+  }
+}
 
 interface GuidedTourProps {
   forceOpen?: boolean;
@@ -128,31 +185,31 @@ interface GuidedTourProps {
   userCompletedTour?: boolean;
 }
 
-export function GuidedTour({ forceOpen = false, onClose, userCompletedTour = false }: GuidedTourProps) {
+export function GuidedTour({
+  forceOpen = false,
+  onClose,
+  userCompletedTour = false,
+}: GuidedTourProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
 
   useEffect(() => {
-    // If explicitly opened
     if (forceOpen) {
       setIsOpen(true);
       setCurrentIndex(0);
       return;
     }
 
-    // Auto-open on first visit if not yet completed
     if (typeof window !== "undefined") {
       const localDone = localStorage.getItem("b3a_tour_completed") === "true";
       if (!localDone && !userCompletedTour) {
-        // Small delay so page elements render
         const t = setTimeout(() => setIsOpen(true), 800);
         return () => clearTimeout(t);
       }
     }
   }, [forceOpen, userCompletedTour]);
 
-  // Track target element bounding rectangle for highlight
   useEffect(() => {
     if (!isOpen) return;
     const step = TOUR_STEPS[currentIndex];
@@ -204,7 +261,6 @@ export function GuidedTour({ forceOpen = false, onClose, userCompletedTour = fal
     }
   }, [currentIndex]);
 
-  // Keyboard navigation
   useEffect(() => {
     if (!isOpen) return;
     function handleKeyDown(e: KeyboardEvent) {
@@ -216,100 +272,115 @@ export function GuidedTour({ forceOpen = false, onClose, userCompletedTour = fal
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, completeTour, handleNext, handlePrev]);
 
-  if (!isOpen) return null;
-
   const currentStep = TOUR_STEPS[currentIndex];
   const isFirst = currentIndex === 0;
   const isLast = currentIndex === TOUR_STEPS.length - 1;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Dark Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
-        onClick={completeTour}
-      />
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/65 backdrop-blur-sm"
+            onClick={completeTour}
+          />
 
-      {/* Target highlight ring if target found */}
-      {targetRect && (
-        <div
-          className="fixed pointer-events-none rounded-xl border-2 border-accent shadow-[0_0_25px_rgba(238,107,31,0.5)] transition-all duration-300"
-          style={{
-            top: Math.max(0, targetRect.top - 6),
-            left: Math.max(0, targetRect.left - 6),
-            width: targetRect.width + 12,
-            height: targetRect.height + 12,
-          }}
-        />
-      )}
+          {targetRect && (
+            <motion.div
+              layout
+              transition={snappySpring}
+              className="fixed pointer-events-none rounded-2xl border-2 border-accent shadow-[0_0_28px_rgba(34,197,94,0.45)]"
+              style={{
+                top: Math.max(0, targetRect.top - 6),
+                left: Math.max(0, targetRect.left - 6),
+                width: targetRect.width + 12,
+                height: targetRect.height + 12,
+              }}
+            />
+          )}
 
-      {/* Tour Card Modal */}
-      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-border bg-paper-raised p-6 shadow-2xl transition-all">
-        {/* Top Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-border">
-          <div className="flex items-center gap-2">
-            <span className="text-xl">{currentStep.icon || "💡"}</span>
-            <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-semibold text-accent">
-              {currentStep.badge || `Step ${currentIndex + 1} of ${TOUR_STEPS.length}`}
-            </span>
-          </div>
+          <motion.div
+            key={currentStep.id}
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={snappySpring}
+            className="relative z-10 w-full max-w-lg rounded-2xl border hairline-border bg-paper-raised p-6 keylight-edge shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b hairline-border pb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-accent/30 bg-accent-tint">
+                  {stepIcon(currentStep.iconKey)}
+                </span>
+                <span className="rounded-full border border-accent/30 bg-accent-tint px-2.5 py-0.5 micro-label text-[10px] text-accent">
+                  {currentStep.badge ||
+                    `Step ${currentIndex + 1} of ${TOUR_STEPS.length}`}
+                </span>
+              </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={completeTour}
-              className="text-xs text-ink-muted hover:text-ink transition-colors"
-            >
-              ✕ Skip
-            </button>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="mt-4">
-          <h3 className="font-display text-lg font-bold text-ink">{currentStep.title}</h3>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            {currentStep.description}
-          </p>
-        </div>
-
-        {/* Footer Navigation */}
-        <div className="mt-6 flex items-center justify-between border-t border-border pt-4">
-          {/* Progress dots */}
-          <div className="flex items-center gap-1.5">
-            {TOUR_STEPS.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setCurrentIndex(i)}
-                className={`h-2 rounded-full transition-all ${
-                  currentIndex === i ? "w-6 bg-accent" : "w-2 bg-border hover:bg-ink-muted"
-                }`}
-                title={`Go to step ${i + 1}`}
-              />
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2">
-            {!isFirst && (
               <button
                 type="button"
-                onClick={handlePrev}
-                className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink-soft hover:bg-paper"
+                onClick={completeTour}
+                className="inline-flex items-center gap-1 text-xs text-ink-muted hover:text-ink transition-colors"
               >
-                Back
+                <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span>Skip</span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={handleNext}
-              className="rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-accent-contrast hover:bg-accent-hover transition-colors shadow-sm"
-            >
-              {isLast ? "Get Started! 🚀" : "Next →"}
-            </button>
-          </div>
+            </div>
+
+            <div className="mt-4">
+              <h3 className="font-display text-lg font-semibold text-ink">
+                {currentStep.title}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                {currentStep.description}
+              </p>
+            </div>
+
+            <div className="mt-6 flex items-center justify-between border-t hairline-border pt-4">
+              <div className="flex items-center gap-1.5">
+                {TOUR_STEPS.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setCurrentIndex(i)}
+                    className={`h-2 rounded-full transition-all ${
+                      currentIndex === i
+                        ? "w-5 bg-accent"
+                        : "w-2 bg-border hover:bg-ink-muted"
+                    }`}
+                    title={`Go to step ${i + 1}`}
+                  />
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {!isFirst && (
+                  <TactileButton
+                    type="button"
+                    variant="secondary"
+                    onClick={handlePrev}
+                    className="px-3 py-1.5 text-xs"
+                  >
+                    Back
+                  </TactileButton>
+                )}
+                <TactileButton
+                  type="button"
+                  onClick={handleNext}
+                  className="px-4 py-1.5 text-xs"
+                >
+                  <span>{isLast ? "Get Started" : "Next"}</span>
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </TactileButton>
+              </div>
+            </div>
+          </motion.div>
         </div>
-      </div>
-    </div>
+      )}
+    </AnimatePresence>
   );
 }
